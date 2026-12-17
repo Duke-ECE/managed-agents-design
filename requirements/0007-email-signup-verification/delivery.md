@@ -5,7 +5,7 @@ Status: Google sign-in deployed; email signup deferred
 ## Work by repository
 
 - `managed-agents-frontend`: keep email/password and GitHub sign-in, omit email signup, and add Google OAuth.
-- `managed-agents-backend`: retain the unused email template for future work.
+- `managed-agents-backend`: prepare a confirmation template when the email signup work resumes.
 - `managed-agents-docs`: describe the login choices and deferred email signup.
 
 ## Pull requests and versions
@@ -22,4 +22,4 @@ Google provider setup and local interactive sign-in were completed before the fr
 
 ## Outcome and deviations
 
-The email signup flow is deferred. The template is retained as a future artifact; the web console keeps email/password and GitHub sign-in, and Google sign-in is live.
+The email signup flow is deferred. The local template draft was removed. The web console keeps email/password and GitHub sign-in, and Google sign-in is live.

@@ -14,7 +14,7 @@ Use Supabase Auth's `signUp`, `verifyOtp` with `type: 'email'`, and `resend` wit
 
 No application database or backend API changes. New accounts appear in `auth.users`; the existing `team_members` whitelist still determines platform LLM access. New users default to guest.
 
-The hosted Supabase confirmation email template must include `{{ .Token }}`. The backend workspace contains a draft confirmation template for future use. The template has not been enabled. Hosted templates are configured in the Supabase dashboard or Management API separately from local CLI templates.
+The hosted Supabase confirmation email template must include `{{ .Token }}`. Prepare a confirmation template when signup verification resumes. Hosted templates are configured in the Supabase dashboard or Management API separately from local CLI templates.
 
 ## Future execution and recovery
 

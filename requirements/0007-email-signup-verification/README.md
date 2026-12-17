@@ -21,5 +21,5 @@ Future web signup, code verification and resend. The current change omits email 
 ## Affected repositories
 
 - `managed-agents-frontend`: existing email/password and GitHub sign-in, plus deployed Google OAuth; signup UI deferred.
-- `managed-agents-backend`: Supabase Auth configuration and retained confirmation template (no Go API changes).
+- `managed-agents-backend`: future configuration for signup verification.
 - `managed-agents-docs`: current login policy and future email flow.
