@@ -1,30 +1,298 @@
 # Delivery Plan
 
-Status: Not started
+Status: Core lifecycle, shared workspaces, administrator console and CLI accepted in local staging. The wider policy catalog and recovery backlog remain open.
 
 ## Work by repository
 
-- [ ] P0: Inventory current lifecycle/status contracts and agree tab placement and release semantics (design, backend, sandbox-manager).
+- [x] Record accepted deep-sleep/delayed-OSS lifecycle and admin policy editability; add PRD and lifecycle diagram (design).
+- [x] Implement timing-policy validation and deterministic lifecycle decisions in the existing sandbox-manager session slice; verify idle/task/expiry/archive failure boundaries without cloud calls.
+- [x] Verify explicit provider pause, read-only paused status, same-instance file recovery and bounded timeout renewal in a paid single-instance probe.
+- [x] Implement a bounded regular-file archive codec and verify a tiny OSS upload/destroy/recreate/download/restore path in a separately gated paid probe.
+- [x] Implement revisioned workspace/last-archive metadata port, memory and PostgREST adapters, atomic archive-manifest commit, guarded RLS migration and read-only binary preflight; validate SQL in disposable PostgreSQL 17.
+- [ ] P0: Verify Go SDK/provider pause/resume/renew, retention bounds and read-only status semantics (sandbox-manager).
+- [ ] P0: Define task heartbeats, revisioned policy and lifecycle contracts; release missing proto changes before consumers (protos, runtime, backend, sandbox-manager).
+- [ ] P0: Implement durable metadata, operations, quotas and audited policy revisions with PostgREST/memory adapters and timestamped RLS migrations (sandbox-manager).
+- [ ] P0: Implement idle deep sleep, rolling leases, same-instance resume, archive-wake scheduling and restart reconciliation (sandbox-manager, runtime).
+- [ ] P0: Implement bounded local workspace archive/restore through OSS, commit-before-destroy, manual save and failure recovery (sandbox-manager).
+- [ ] P0: Implement backend admin policy get/update/history/rollback, authorization, validation and scoped application to existing instances (backend, sandbox-manager).
+- [ ] P0: Build administrator Sandbox editor for every PRD parameter, change preview, history and effective-policy display (frontend).
 - [ ] P0: Define owner-scoped status/release API; release additive proto changes first if needed (protos, backend, sandbox-manager).
 - [ ] P0: Implement Sandbox tab with status, TTL countdown, limits, loading/empty/error states, and manual refresh (frontend).
 - [ ] P0: Add confirmed release control, duplicate-action protection, cleanup-failure visibility, and chat/tool-state coordination (frontend, backend, runtime).
 - [ ] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
-- [ ] P2: Evaluate read-only workspace browsing and explicit recreation separately; no implicit pause/resume or renewal.
+- [ ] P1: Cover policy conflicts, task/pause races, archival failure, quota pressure, expiry/restart, and end-session cleanup with fake clocks and integration seams.
+- [ ] P2: Evaluate read-only workspace browsing; independent provider snapshots remain out of scope.
 
 ## Pull requests and versions
 
-Planning only. No implementation PRs or releases yet.
+The lifecycle contracts are released as `v0.10.0` through `v0.12.0`.
+The application changes target opt-in local Compose. Acceptance details and
+remaining limits are recorded below.
+
+| Repository | Review | Scope |
+| --- | --- | --- |
+| sandbox-manager | [PR 7](https://github.com/Duke-ECE/sandbox-manager/pull/7) | Durable lifecycle, OSS archive, workspace bindings and migrations |
+| agent-runtime | [PR 8](https://github.com/Duke-ECE/agent-runtime/pull/8) | Whole-turn task leases and sandbox tools |
+| managed-agents-backend | [PR 8](https://github.com/Duke-ECE/managed-agents-backend/pull/8) | Authenticated workspace and administrator APIs |
+| managed-agents-frontend | [PR 25](https://github.com/Duke-ECE/managed-agents-frontend/pull/25) | Workspace picker and Sandbox console |
+| managed-agents-cli | [PR 3](https://github.com/Duke-ECE/managed-agents-cli/pull/3) | Workspace and sandbox commands for local integration |
+| managed-agents-docs | [PR 13](https://github.com/Duke-ECE/managed-agents-docs/pull/13) | Local administrator workflow |
+
+Additional dependency: official `github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.6.2` for signed OSS operations in the opt-in archive test, avoiding custom authentication code. Go remains 1.25.5; existing Kubernetes dependencies remain pinned.
 
 ## Verification
 
-Acceptance criteria are proposed in [design.md](design.md); no sandbox-tab implementation tests have run.
+Acceptance criteria are in [design.md](design.md) and [prd.md](prd.md).
+
+2026-12-28, initial implementation verification:
+
+- TDD: observed failing timing-validation and lifecycle-decision assertions before implementation, then green tests.
+- `go test ./...` passed with `POLYAGENT_ALI_LIVE_TEST=0`; external boundaries are simulated.
+- `go test -race ./internal/sessioncube`, `go vet ./...`, `go build -buildvcs=false ./...`, `./scripts/check.sh`, and whitespace checks passed.
+- Full test/vet runs initially hit restricted Go-cache filesystem permissions; reran with local execution permission. No paid tests enabled.
+- Covered idle pause without archival, active model/task/transfer exclusions, same-instance resume decisions, due archival priority, original recovery deadline, bounded retries/run time, and committed-generation checks before destroy decisions.
+- This is a pure planner, not an executor or scheduler. It assumes an externally loaded pinned policy revision. Durable fencing, quotas, cloud adapters, archive verification, API authorization and UI are not verified or implemented by these tests.
+
+No live cloud resource or running Compose service was changed during this implementation step. The timing schema covers only the timing subset of the PRD; the rest of the editable policy catalog remains pending.
+
+### Subsequently authorized paid capability probes (2026-12-28)
+
+The user explicitly authorized autonomous paid sandbox integration testing. Two
+bounded probes ran in Hangzhou against the `base` template:
+
+| Probe | Result | Observed duration | Resources |
+| --- | --- | --- | --- |
+| `TestAlibabaLivePauseResume` | Passed: deep pause observed by GET, same ID resumed, marker preserved, renewed deadline checked | 13.70 seconds | One instance; no independent Snapshot |
+| `TestAlibabaLiveArchiveRestore` | Passed: OSS archive digest/readback, source deletion confirmed before replacement, restored text and binary files | 11.53 seconds | Two serial instances; one 273-byte OSS ZIP |
+
+All three test instances were deleted; post-cleanup queries found no running or
+paused probe instances. The exact OSS test object was deleted and absence was
+verified. No concurrent instances were used by the probes. Wall-clock durations
+are not exact metered usage or a billing claim. Compose was not rebuilt/restarted.
+
+The archive codec was developed with failing-first tests for roundtrip, unsafe
+paths, duplicate/file-directory collisions, invalid types/modes, digest mismatch,
+and byte/file-count bounds. Full `go test ./...`, local race tests for the session
+slice and Alibaba adapter, `go vet ./...`, local build and `scripts/check.sh`
+passed with all three paid gates explicitly disabled during regression.
+
+These are capability probes, not full application acceptance. Provider retention
+maxima, timeout-triggered pause, memory/process recovery, recursive export,
+quiescence, durable archive pointer commits, restart recovery, task heartbeat
+coordination, scheduler quotas and browser controls remain unverified/pending.
+The probe's manifest/digest is held in memory, not committed to the database.
+No permanent archive or resource was left behind for a user session.
 
 ## Migration, rollout, and rollback
 
-Preserve the existing local pilot. Release contracts before consumer updates where required. Ship the tab behind an explicit feature flag initially; disable that flag to roll back presentation without deleting sessions. Production rollout requires separate approval and green CI.
+### Workspace metadata milestone (2026-12-28)
+
+Implemented in sandbox-manager only:
+
+- `internal/sessioncube/workspace_store.go`: service-owned deployment/session/owner
+  keys, monotonic revision, lifecycle/policy snapshot, provider binding and latest
+  archive manifest; commit rejects active/uncertain writers and wrong generation.
+- `internal/infrastructure/memory/workspace.go`: reference atomic CAS store,
+  detached copies and deployment-scoped keyset listing.
+- `internal/infrastructure/postgrest/workspace.go`: insert-only/conditional PATCH,
+  owner filters, bounded responses/timeouts, no redirects, sanitized errors.
+- `supabase/migrations/20261228180000_sandbox_workspace_states.sql`: RLS with no
+  browser policies, service-role access and immutable identity/revision trigger.
+- `cmd/server` command `check-workspace-state`: read-only metadata preflight,
+  explicitly assembled memory/PostgREST adapters; no cloud actions or scheduler.
+
+Verification: full Go suite, vet, race tests for the session slice, both new
+adapters and assembly, whitespace/engineering checks, and the actual memory
+preflight binary invocation passed. Concurrent CAS had one winner among twenty
+writers. Failed archive metadata writes left the last committed state unchanged.
+HTTP adapter tests used loopback external-boundary fixtures, not live Supabase.
+
+The migration and `test/workspace_metadata.sql` executed successfully in a cached
+PostgreSQL 17 image with no network, published ports or host mounts. Checks covered
+stale CAS, immutable ownership, sequential revision enforcement and denied
+anon/authenticated access. The test transaction rolled back, and the disposable
+container was stopped/auto-removed; absence was confirmed. No paid cloud resources
+were allocated in this milestone, and no remote database migration was applied.
+
+Still pending: applying to the confirmed staging project, runtime write/recovery
+wiring, durable operation/task leases, quota transactions, policy audit history,
+cloud action fencing/reconciliation and the browser/API work. Metadata CAS alone
+does not stop an already-running provider action. The old chat pilot is unchanged;
+the read-only preflight is not activation of the new lifecycle.
+
+Preserve the existing pilot until contracts, migrations, storage access and lifecycle tests pass. Release contracts before consumers, seed conservative policy, and explicitly opt into the new lifecycle. For rollback, stop new allocations, archive/drain instances and retain compatible cleanup workers until resources are accounted for; do not deploy the old no-recovery pilot over sleeping instances. Hiding the UI does not stop billing. Production rollout requires separate approval and green CI; paid acceptance also needs a bounded approved test and cleanup verification.
 
 ## Outcome and deviations
 
-Backlog recorded on 2026-12-28. Implementation intentionally deferred to the next development session.
+### Local integration continuation
+
+- User authorized protocol PR merge/version publication after green CI, with no
+  production-service deployment. [protos PR 9](https://github.com/Duke-ECE/protos/pull/9)
+  passed CI, merged, and was tagged `v0.10.0`. The separate opt-in lifecycle
+  service adds task leases, owner-scoped operations and all 27 policy fields;
+  it does not activate these capabilities in existing services. Sandbox-manager
+  now pins this published version, without local dependency replacements.
+- Confirmed local Compose targets the staging Supabase project. Applied
+  migration `20261228180000`, ran the
+  transactional CAS/RLS test successfully, and registered that migration as
+  applied. Production tables and application records were not changed. The real
+  PostgREST read-only preflight passed; runtime writes remain unwired.
+- Added managed Alibaba operations with ownership checks, read-only inspection,
+  explicit pause/resume/renew and bounded destruction confirmation. Managed
+  command failures preserve unsaved instances instead of invoking pilot kill.
+  Create requests use timeout-pause with auto-resume disabled; this specific
+  fallback setting still requires live acceptance before deployment.
+- Added OSS upload/read-back/digest verification, immutable version writes,
+  bounded downloads, prefix confinement and sanitized errors. It is not yet
+  wired to recursive export or the lifecycle worker. No new paid instances or
+  OSS objects were allocated in this continuation.
+- Local full Go tests and vet passed; the final Alibaba adapter suite and race
+  tests passed after adding eventual-deletion confirmation. Tests use simulated
+  external HTTP boundaries, not a claim of browser acceptance.
+
+Current local Compose remains the old healthy pilot. Remaining browser-readiness
+gates: durable task/operation/quota orchestration, recursive safe export/restore,
+policy persistence, service assembly, runtime heartbeats, authenticated gateway
+endpoints, session/admin UI, local image rollout and browser acceptance. The user
+has explicitly limited further deployment/testing to the local environment;
+no checks or deployment changes to public production machines are needed.
+
+Further local work added whole-turn task lease validation and a CAS-backed task
+service: active tasks cover model waits, expired leases cannot be renewed,
+completed task IDs cannot be immediately reused, closed admission rejects new
+tasks, and memory reads detach task capabilities from stored state. A bounded
+archive coordinator now exports, encodes, invokes verified upload and commits
+the manifest using the original revision; failed uploads do not mark saved.
+These additions passed the full Go suite and vet. They remain domain components,
+not activated gRPC handlers or browser capabilities. Provider filesystem export,
+durable operation fencing and fleet admission must be connected before rollout.
+
+### Local browser acceptance
+
+The opt-in local Compose profile now connects the authenticated Console,
+gateway, runtime, lifecycle manager, staging PostgREST, Alibaba compute, and
+development OSS. Session operations are persisted and polled by request ID.
+The legacy execution service is not registered in lifecycle mode. A deployment
+CAS reservation counts both running and sleeping compute and caps the local
+test deployment at one instance.
+
+Chrome for Testing verified the following with the staging administrator and
+the DeepSeek test agent.
+
+1. Actual write and read tool calls created and read the marker file.
+2. After 60 seconds of idle time, the workspace showed Sleeping and Never
+   saved. The Resume button returned the same instance to Ready. A subsequent
+   read tool call verified the original file.
+3. Save and release reached Released and Saved. The next read tool call created
+   a replacement and fetched the marker from the restored workspace.
+4. The replacement was saved and released through the page. A provider list
+   scoped to the local deployment confirmed zero running or paused instances.
+   The test transcript and its small committed OSS archive versions remain for
+   replay. The final status was also inspected at 390 px width.
+
+The 60-second idle behavior was exercised live. The one-hour release trigger
+was exercised with a simulated clock. This profile supports regular-file test
+workspaces and confirms archive commits before destruction. Editable admin
+policy, standalone Save, automatic end-session cleanup, provider lease renewal,
+restart recovery for existing cloud instances, and retries of uncertain
+operations still need implementation and acceptance. The browser scope remains
+local staging.
+
+### Local admin policy, chat end, and restart acceptance
+
+- The staging admin page saves revisioned idle pause, idle threshold, sleep
+  retention, provider lease, and archive timeout. A separate internal policy
+  credential restricts manager policy RPCs. The gateway checks the
+  administrator role. Store tests cover stale updates, unsupported timing
+  values, and new-instance pinning. The rest of the catalog and history/rollback
+  controls are pending.
+- In the browser, saved a 15-second idle threshold as revision 2. A new
+  DeepSeek test session pinned revision 2 and went
+  to sleep after its turn. The manager container was restarted while the
+  instance was asleep. Its health check recovered, the durable provider ID
+  stayed the same, and a subsequent tool call read the marker from that
+  same instance. No cloud allocation or wake is initiated by startup inventory.
+- Clicked End this chat. The durable operation closed admission, committed
+  the workspace archive, and released the provider instance. The cloud
+  inventory confirmed zero running or paused instances for the local owner.
+  The staged archive and transcript remain as acceptance evidence. Restored
+  the 60-second idle value in revision 3 and retained the one-hour sleep
+  retention.
+- Startup retains uncertainty for interrupted operations and unknown provider
+  resources. Automatic repair in these cases, archive retries and lease
+  renewal remain outside this local acceptance.
+
+### Shared workspace preparation
+
+The shared-workspace contract is prepared locally from `v0.10.0` on
+`feat/shared-workspace-contract`. It adds owner-scoped workspace selection,
+immutable session binding, and a separate workspace ID on status responses.
+Descriptor tests reproduced the missing fields and methods before the change.
+Buf lint, compatibility against `v0.10.0`, generation, and the Go contract
+suite passed locally. The contract is unpublished and consumers are unchanged.
+
+### Shared workspace local acceptance
+
+[Protocol PR 10](https://github.com/Duke-ECE/protos/pull/10) passed CI and was
+merged and tagged `v0.11.0`. The gateway and manager pin that release. The
+runtime continues using session scope and its existing v0.10.0 messages.
+
+The disposable PostgreSQL 17 test passed for migration preservation,
+same-owner binding, rejected foreign binding, and denied browser table access.
+Migration `20261229010000` was applied and registered on `polyagent-staging`.
+Two existing workspace records received bindings. The before/after legacy
+archive-pointer fingerprint matched. No transcript or OSS object was rewritten
+by the migration.
+
+The local browser showed **New workspace** by default and both migrated
+workspaces in the picker. A test session created a workspace and wrote a
+marker to `/workspace/share-test.txt`. A second session selected that workspace
+and read the marker using the same instance. After ending the first session
+via the sidebar, only its
+admission was closed, the instance identity and generation stayed the same,
+and a fresh read in the second session returned the same marker. The Go tests
+also verify that ending one binding while another session holds an active
+lease neither ends that task nor schedules release.
+
+The test workspace was archived and released through the second chat, and
+provider inventory for the local deployment returned zero running or paused
+instances. Its tiny test archive remains available for a repeat read. The old
+chat's transcript rendered successfully after the migration.
+
+Backlog recorded on 2026-12-28; implementation began subsequently at the user's request.
+
+### Standalone Sandbox administration in local Compose
+
+[Protocol PR 11](https://github.com/Duke-ECE/protos/pull/11) passed CI and was
+merged and tagged `v0.12.0`. The sandbox manager and gateway pin that release.
+The staging administrator can open **Sandbox** in the sidebar to see the
+manager's recorded instances and lifecycle phases, inspect linked sessions,
+and edit the five supported policy settings. The inventory reads existing
+metadata without starting or waking instances.
+
+The local browser showed four workspaces and one sleeping instance. It showed
+two session bindings under that sleeping workspace and found the released
+test workspace by a linked session ID. At 390 px it displayed both bindings
+and distinguished open and closed admission. Reloading the edited policy
+form restored the saved 60-second idle setting without writing a new revision.
+Manager and gateway tests and vet, frontend tests and build, and the docs
+build passed. The application containers were updated only in local Compose.
+
+### CLI parity for local staging
+
+The PolyAgent CLI uses the same authenticated HTTP endpoints as the Sandbox
+page and chat. It supports listing and selecting workspaces, structured chat
+events, sandbox status and lifecycle operations, and administrator inventory
+and policy. No protocol or server changes were needed.
+
+Against local Compose, the CLI bound a new DeepSeek session to an existing
+workspace, consumed a completed stream, checked durable history and ended the
+new session while the original binding stayed open. A separate session
+created one Alibaba sandbox, wrote a marker, paused and resumed the same
+instance, and read the marker back. Save and release completed, and the
+manager reported zero tracked instances. The small test archive and ended
+chats remain in staging. Go build, vet and tests passed.
+
+Accepted decisions D002/D003 replace the draft no-pause scope with deep sleep, delayed OSS archival, and admin-adjustable policy. Requirement status is Implementing, not Completed; detailed contracts/default bounds remain proposed. The prior documentation-only update changed no service, credential, OSS Bucket, or provider setting. Storage provisioning and its tiny verification were separate preparation work, not an end-to-end lifecycle acceptance test.

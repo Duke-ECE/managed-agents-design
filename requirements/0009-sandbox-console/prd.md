@@ -1,0 +1,72 @@
+# Product Requirements: Sandbox Lifecycle and Administration
+
+Status: Lifecycle and administrator editability accepted; detailed defaults and bounds proposed
+
+## Product behavior
+
+Users resume a recent task in its original deep-sleeping environment. After longer inactivity, the manager wakes that environment to archive files to OSS and destroys compute only after a successful commit. A replacement restores files, not processes or memory. Normal pause performs no OSS upload and creates no independent Snapshot. Provider-automatic shallow sleep is outside application policy.
+
+## Session Sandbox tab
+
+Show authoritative state, task/operation, last activity, idle/sleep/lease deadlines, effective policy revision, workspace size, and last successful OSS save. Distinguish sleeping from saved and file recovery from process recovery. Show limits and measured usage without claiming a guaranteed monetary cost.
+
+Owner actions: pause, resume, save now, release compute. End conversation prevents future work and schedules save/release. Workspace deletion is a separate confirmed action. Disable conflicting buttons and show actionable errors without provider secrets or response bodies. Bound polling and stop it when the page is inactive.
+
+## Administrator Sandbox screen
+
+Provide a persisted policy editor, resource list, revision history, actor/timestamp audit, and rollback. Only platform administrators may change global policy or inspect authorized fleet metadata. Ordinary users see their own effective limits and cannot raise them through direct API calls.
+
+Each setting shows units, defaults, bounds, provider/deployment ceilings, validation errors and cost/data-loss implications. Save includes a diff preview and application scope: new instances by default, eligible existing instances only by a separate confirmed action. Rollback creates a new revision; stale edits conflict. Service/storage keys and arbitrary cloud endpoints are never returned or editable through this page.
+
+## Administrator policy parameters
+
+Every tuning value below requires an admin UI control and backend validation; none may exist only as a hard-coded value or environment toggle. The 60-second idle and one-hour sleep values are agreed starting points. Other defaults and bounds are proposed for implementation validation, not authorization to allocate resources. Server validation must also enforce verified provider limits and operator safety caps.
+
+| Field | Proposed initial value | Validation / effect |
+| --- | --- | --- |
+| `idle_pause_enabled` | true | Disabling warns about idle compute billing; run ceiling stays enforced |
+| `idle_timeout_seconds` | 60 | Positive; active/queued tasks and transfers prevent idle |
+| `sleep_retention_seconds` | 3600 | Positive; must leave safety margin before provider retention expiry |
+| `provider_lease_seconds` | 300 | Renewable lease, not total lifetime; within provider bounds |
+| `renew_before_expiry_seconds` | 60 | Positive, below lease duration, with retry headroom |
+| `max_continuous_run_seconds` | 3600 | Finite; admission/renewal reserve cleanup time within this ceiling |
+| `command_timeout_seconds` | 30 | Positive; cannot exceed remaining execution budget |
+| `task_heartbeat_seconds` | 15 | Runtime heartbeat, not browser activity |
+| `task_lease_timeout_seconds` | 60 | Greater than heartbeat interval; expiry reconciles, never blindly replays work |
+| `archive_timeout_seconds` | 120 | Fits reserved run/lease budget; benchmark before adoption |
+| `archive_max_attempts` | 3 | Finite total attempts including initial attempt |
+| `archive_retry_backoff_seconds` | 5 | Positive; retry duration must fit recovery window |
+| `archive_recovery_window_seconds` | 1800 | Finite original deadline, not reset by retries; below provider retention |
+| `provider_expiry_margin_seconds` | 600 | Covers wake/export/retry/cleanup and scheduling delay |
+| `max_active_instances` | 1 | Counts user execution and archival wakes; within deployment quota |
+| `max_sleeping_instances` | 1 | Separate quota for billable sleeping resources |
+| `archive_reserved_active_slots` | 1 | At most active cap; scheduling priority, not prewarmed resources |
+| `max_workspace_bytes` | 104857600 (100 MiB) | Export/import hard bound; fail visibly rather than truncate |
+| `max_file_bytes` | 1048576 (1 MiB) | At most workspace cap; larger transport remains unverified |
+| `max_workspace_files` | 10000 | Positive finite bound |
+| `archive_exclude_patterns` | dependency caches and temporary outputs | Restricted relative patterns with omission preview; no shell expressions |
+| `archive_versions_to_keep` | 2 | At least one committed version; protect last good version during uploads |
+| `workspace_auto_delete_enabled` | false | Explicit destructive opt-in, impact preview and confirmation |
+| `workspace_retention_days` | 30; inactive while deletion disabled | Only inactive eligible workspaces; never delete solely because policy was saved |
+| `incomplete_upload_retention_hours` | 24 | Never collect uploads covered by a valid operation lease |
+| `reconcile_interval_seconds` | 30 | Bounded control-plane polling; no incidental resume |
+| `ui_poll_interval_seconds` | 5 | Bounded, with error backoff and inactive-page suspension |
+
+With one active slot, allow user tasks while no archive is due; prioritize due archival over new user admissions. Reservation is work-conserving, not a permanently empty slot. Validate that queueing and retries fit before provider expiry; reject infeasible quota/deadline combinations. A hard run ceiling initiates bounded quiesce/archive rather than silently renewing forever.
+
+Workspace path, credential references, provider-automatic shallow sleep, and hard provider maxima are architecture/security constraints, not unrestricted policy knobs. A storage profile may be selected from an administrator-authorized allowlist; provisioning credentials, buckets or endpoints remains deployment configuration. No OSS resource is created by this PRD. Automatic workspace deletion is off by default; retention/version settings must explain storage cost and deletion consequences.
+
+## Acceptance criteria
+
+- Admin can edit, validate, save, inspect history, and roll back every listed tuning value without rebuilding images.
+- Direct API calls cannot bypass admin authorization, owner isolation, validation or deployment/provider caps.
+- Idle pause creates neither an OSS archive nor an independent Snapshot; active model/tool tasks prevent it.
+- Same-instance resume preserves current state; replacement provisioning restores only committed OSS files.
+- Sleep expiry schedules quota-accounted archival wake, successful archive commit, then provider destruction.
+- Failed archival remains visible, retry-bounded and tracked across restarts; no false successful release.
+- Policy revisions conflict safely and existing/in-flight work obeys the documented application scope.
+- Desktop/mobile views show both sandbox lifecycle and separate file-save state.
+
+## Non-goals
+
+Direct OSS workspace mounting, independent Snapshot management, arbitrary cloud administration, automatic production deployment, and hard currency caps derived from delayed billing. Runtime implementation and paid acceptance are separate gates.
