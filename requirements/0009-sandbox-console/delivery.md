@@ -20,11 +20,11 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P0: Build the owner-scoped Sandbox page for every signed-in user: usage summary, current sandboxes, project/chat links and user policy editor (frontend).
 - [x] P0: Keep Projects as the only project directory; Sandbox project links navigate to Projects/Chat instead of repeating an all-workspaces list (frontend).
 - [x] P0: Update the CLI to owner-scoped sandbox listing and policy commands; remove deployment-wide inventory/policy commands (managed-agents-cli).
-- [x] P0: Reuse the existing owner-scoped session/workspace status and action APIs for the Sandbox page; no new wire contract was required for this iteration (backend, frontend).
-- [ ] P1: Add an owner-scoped usage/inventory API so Sandbox totals and current-sandbox rows are not limited to paginated chat/workspace reads (protos, backend, sandbox-manager, frontend).
-- [ ] P1: Publish proto wording for actor-scoped policy RPC use; the current v0.13.0 comments still describe them as administrator-only (protos).
+- [x] P0: Reuse the existing owner-scoped session/workspace status and action APIs for per-session controls; D005 adds the separate owner usage contract (backend, frontend).
+- [x] P1: Add an owner-scoped usage/inventory API so Sandbox totals and current-sandbox rows are not limited to paginated chat/workspace reads (protos, backend, sandbox-manager, frontend).
+- [x] P1: Publish proto wording for actor-scoped policy RPC use and the owner usage contract (`v0.14.0`) (protos).
 - [ ] P1: Move deployment-wide policy defaults/bounds from the legacy manager policy row into explicit deployment configuration (sandbox-manager, polyagent-deploy).
-- [ ] P1: Verify the Sandbox page with a real non-administrator account (frontend).
+- [x] P1: Verify the Sandbox page with a real non-administrator account (frontend).
 - [ ] P0: Implement Sandbox tab with status, TTL countdown, limits, loading/empty/error states, and manual refresh (frontend).
 - [ ] P0: Add confirmed release control, duplicate-action protection, cleanup-failure visibility, and chat/tool-state coordination (frontend, backend, runtime).
 - [ ] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
@@ -367,8 +367,8 @@ Implemented in the local worktrees:
   replaced by an owner page with usage totals, current sandboxes, and
   sleep/idle/retention policy editing. Project names link to
   `/workspaces?project=<id>`, and Projects selects that project from the URL.
-- managed-agents-cli: `sandbox list` now groups the signed-in user's sessions
-  by workspace and only shows current sandboxes; `sandbox policy show/set` use
+- managed-agents-cli: `sandbox list` consumes `/api/sandboxes/usage` and only
+  shows current sandboxes; `sandbox policy show/set` use
   `/api/sandboxes/policy`. Deployment capacity edits (`--max-instances`) and
   the deployment-wide inventory (`--status all`) were removed. The TypeScript
   SDK was not changed because it exposes session operations only.
@@ -380,7 +380,7 @@ Verification:
 
 - `go vet ./...` and `go test ./...` passed in `sandbox-manager-aliyun` and
   `managed-agents-backend-aliyun` (writable local Go cache).
-- `node --test test/*.test.mjs` passed all 12 frontend tests; `npm run build`
+- `node --test test/*.test.mjs` passed all 11 frontend tests; `npm run build`
   passed.
 - `go build ./...`, `go vet ./...`, and `go test ./...` passed in
   `managed-agents-cli`.
@@ -390,20 +390,45 @@ Verification:
 - Browser verification: admin login succeeded; Sandbox appeared in the normal
   navigation; policy GET returned revision 1 and PUT returned revision 2;
   `/workspaces?project=<id>` selected the requested project; no console or
-  network errors were recorded. A real non-admin session was not available, so
-  the ordinary-user view was simulated by overriding `/api/me` to
-  `is_admin=false`; Sandbox remained in the navigation and `/sandboxes` stayed
-  on the Sandbox page. A Playwright-intercepted active row verified the project
-  deep link; no synthetic data was persisted. Saving policy during the check
-  created an owner policy revision for the admin test account.
+  network errors were recorded. A real non-admin member account then logged in
+  and saw the same Sandbox page without LLM Access; its owner usage endpoint
+  returned empty usage and policy revision 1. A Playwright-intercepted active
+  row verified the project deep link; no synthetic data was persisted. Saving
+  policy during the checks created owner policy revisions for the admin test
+  account (web revision 2, CLI revision 3). The earlier `is_admin=false`
+  override check was only a development simulation of the navigation.
 - CLI verification against the local Compose stack: email/password login and
   `whoami` succeeded; `sandbox list --json` returned owner-scoped counts
-  (`current: 0`, `files_saved: 9`) through session/workspace APIs;
-  `sandbox policy show` returned revision 2 with the user fields, and
-  `sandbox policy set` saved revision 3 with the same values. The CLI help no
-  longer lists deployment capacity or administrator inventory commands.
+  (`current: 0`, `files_saved: 9`) through `/api/sandboxes/usage`; the member
+  account returned empty usage; `sandbox policy show` returned revision 2 with
+  the user fields, and `sandbox policy set` saved revision 3 with the same
+  values. The CLI help no longer lists deployment capacity or administrator
+  inventory commands.
 
-Remaining follow-ups are recorded in the work list: an owner-scoped usage
-endpoint, the proto wording/release for actor-scoped policy RPC use, deployment
-configuration for global policy/bounds, and verification with a real
-non-administrator account.
+Remaining follow-ups are recorded in the work list: deployment configuration
+for global policy/bounds. Owner usage currently requires shared workspace
+identity (`SANDBOX_WORKSPACE_SHARING=1`); status and policy remain available
+without it.
+
+### Owner-scoped sandbox usage API (2026-12-29)
+
+D005 adds the dedicated owner usage contract and removes the session fan-out:
+
+- `protos` `v0.14.0` adds `ListOwnedSandboxes`, `OwnedSandbox`,
+  `OwnedSandboxUsage`, `SandboxUsageCounts`, and optional owner-facing chat
+  titles. The same release clarifies actor-scoped policy RPCs versus
+  operator-only revision/rollback/inventory RPCs.
+- `sandbox-manager` adds owner workspace inventory through the owner directory
+  and exposes only that owner's persistent state and session bindings. It
+  excludes provider IDs and deployment-wide inventory metadata from the owner
+  projection.
+- `managed-agents-backend` adds `GET /api/sandboxes/usage`, derives the owner
+  from authentication, aggregates manager pages, enriches titles best-effort
+  from the owner's session list, and returns usage counts. The web Sandbox page
+  and CLI now make one usage request instead of iterating sessions.
+- Verification against the local Compose stack: the admin usage response
+  returned 12 owned workspaces with titles and counts; the real member account
+  returned empty usage; the web page requested only `/api/me`,
+  `/api/sandboxes/policy`, and `/api/sandboxes/usage`, with no per-session
+  workspace calls; the CLI admin and member list commands both used the new
+  endpoint.

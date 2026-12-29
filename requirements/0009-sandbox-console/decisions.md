@@ -123,3 +123,52 @@ administrator Sandbox screen described in the PRD.
 - [User-scoped Sandbox requirements](prd.md#sandbox-page-for-every-user)
 - [Policy and usage design](design.md#policy-application)
 - [Roles in the web console](../../../AGENTS.md#roles-in-the-web-console)
+
+## D005: Owner-scoped sandbox usage API
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+D004 made Sandbox owner-scoped, but the page and CLI still assembled usage by
+loading the caller's sessions and then requesting each session's workspace.
+That was N+1, the web page only covered its loaded chat page, and the CLI
+walked every session. The user asked for a dedicated owner-scoped usage API
+and a real non-administrator account for local verification.
+
+### Decision
+
+- Add the additive `ListOwnedSandboxes` RPC to `sandbox.v3`, returning
+  owner-facing sandbox rows with workspace state and linked session bindings.
+  The owner projection excludes provider IDs and deployment-wide inventory
+  metadata. The gateway enriches chat/project titles and computes usage counts.
+- Add `OwnedSandbox`, `OwnedSandboxUsage`, and `SandboxUsageCounts`; release
+  the contract as `protos` `v0.14.0`. Clarify in the same release that the
+  actor-bearing policy RPCs serve owner policy while the revision, rollback,
+  and deployment-inventory RPCs remain operator-only.
+- Expose `GET /api/sandboxes/usage` for signed-in owners. The gateway derives
+  the owner from authentication, aggregates manager pages, enriches titles
+  best-effort from the owner's sessions, and returns counts. The page and CLI
+  consume this endpoint and no longer fan out over sessions.
+- Keep `/api/sandboxes/policy` as the separate owner policy endpoint. Projects
+  remains the only project directory. Owner usage requires shared workspace
+  identity (`SANDBOX_WORKSPACE_SHARING=1`); without it the gateway reports
+  usage unavailable while policy reads remain available.
+- Create a local non-administrator member account for browser/CLI acceptance.
+  Its credentials are kept in the unversioned local `AGENTS.local.md`, never
+  in a Git-tracked file.
+
+### Consequences
+
+The web Sandbox page can show complete owner usage without paginating chats,
+and the CLI needs one usage request instead of walking sessions. Consumers
+must pin proto `v0.14.0`. A deployment without shared workspace identity gets
+an unavailable-usage response rather than an incomplete session-derived list.
+
+### Related work
+
+- [Owner-scoped Sandbox requirements](prd.md#sandbox-page-for-every-user)
+- [Usage contract design](design.md#data-model-and-contracts)
+- [Delivery verification](delivery.md)

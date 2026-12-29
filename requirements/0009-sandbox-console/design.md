@@ -22,19 +22,27 @@ policy. Its project names and chat references navigate to Projects or Chat;
 it must not render a second "all workspaces" directory. The authoritative
 project list remains the Projects page.
 
-The CLI mirrors the same owner-scoped surface: `sandbox list` derives the
-signed-in user's current sandboxes from sessions/workspace status, `sandbox
-policy` uses the owner policy endpoint, and no deployment-wide sandbox
-inventory or policy command remains. The TypeScript SDK is unchanged because
-it exposes session operations only.
+The CLI mirrors the same owner-scoped surface: `sandbox list` consumes the
+owner usage endpoint, `sandbox policy` uses the owner policy endpoint, and no
+deployment-wide sandbox inventory or policy command remains. The TypeScript
+SDK is unchanged because it exposes session operations only.
 
 ## Data model and contracts
 
 Sandbox-manager owns lifecycle, workspace export/import, operation serialization, quotas, and reconciliation. The gateway checks session ownership and the authenticated owner for sandbox usage/policy operations. Runtime reports task start/end through bounded heartbeat leases, including model waits. Session-manager remains authoritative for session state and history. Browser cloud IDs are not authorization; no provider/storage credentials reach the frontend or sandbox workspace.
 
+The owner usage contract is additive `sandbox.v3.ListOwnedSandboxes`: the
+gateway passes the authenticated owner, the manager returns only that owner's
+workspace rows and linked session bindings, and the projection excludes
+provider IDs and deployment-wide inventory metadata. The gateway enriches
+chat/project titles best-effort from the owner's session list, computes usage
+counts, and exposes `GET /api/sandboxes/usage`. The web page and CLI consume
+that endpoint instead of fanning out over sessions. Owner usage requires
+shared workspace identity; a deployment without it reports usage unavailable.
+
 Persist workspace ownership/latest archive, instance provider ID/generation/state/deadlines, task leases, asynchronous operations, policy revisions, and audit history. Sandbox-manager owns timestamped migrations, PostgREST adapters and memory fakes. Enable RLS with no browser policies. Atomic database operations enforce leases, uniqueness, quota reservations and fencing; process-local locks alone are insufficient.
 
-Inspect existing RPCs first; release missing additive contracts through protos before consumers. The existing actor-bearing manager policy RPCs are reused with the authenticated owner as the actor for the first owner-scoped iteration; their contract wording must be updated before this use is described as released. Browser-facing HTTP capabilities are owner-scoped sandbox policy get/update and the existing session status/pause/resume/save/release. Lifecycle writes return operation IDs and require idempotency keys plus expected instance generation. Policy writes require an expected revision and reject stale edits.
+Inspect existing RPCs first; release missing additive contracts through protos before consumers. Owner usage is additive in proto `v0.14.0`; the actor-bearing policy RPCs are documented as owner-scoped while revision, rollback, and deployment-inventory RPCs remain operator-only. Browser-facing HTTP capabilities are owner-scoped sandbox usage, sandbox policy get/update, and the existing session status/pause/resume/save/release. Lifecycle writes return operation IDs and require idempotency keys plus expected instance generation. Policy writes require an expected revision and reject stale edits.
 
 ## Execution and recovery
 

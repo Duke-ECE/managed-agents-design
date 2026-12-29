@@ -14,7 +14,7 @@ Owner actions: pause, resume, save now, release compute. End conversation preven
 
 ## Sandbox page for every user
 
-Every signed-in user, including administrators, gets the same Sandbox page scoped to their own sandboxes. The administrator role is not a superuser: it only adds account management and platform LLM provider management. Administrators must see and operate their own Projects, chats, and sandboxes exactly like ordinary users.
+Every signed-in user, including administrators, gets the same Sandbox page scoped to their own sandboxes. The administrator role is not a superuser: it only adds account management and platform LLM provider management. Administrators must see and operate their own Projects, chats, and sandboxes exactly like ordinary users. Usage comes from the owner-scoped `/api/sandboxes/usage` API; totals must not be derived from a paginated chat page. The usage projection requires shared workspace identity; when that mode is disabled the page reports usage unavailable while policy reads remain available.
 
 The page shows the signed-in user's sandbox usage: current sandbox count and lifecycle state, active tasks, file save state and last successful OSS save, idle/sleep/lease deadlines, effective policy revision, and measured limits. It lists only the user's current sandboxes; the project name and chat links navigate to Projects or Chat. Projects remains the single project directory, so Sandbox must not repeat the "all workspaces" inventory.
 
@@ -68,6 +68,7 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 ## Acceptance criteria
 
 - Users can view their own sandbox usage and edit their own allowed policy fields; administrators have no additional Sandbox, policy, or fleet controls.
+- Owner usage totals and current sandboxes come from the owner-scoped usage API without per-session workspace fan-out.
 - Direct API calls cannot bypass owner isolation, validation, or deployment/provider caps; account and platform-LLM-provider routes remain admin-only.
 - The Sandbox page does not duplicate the Projects directory and its project entries navigate to Projects or Chat.
 - Idle pause creates neither an OSS archive nor an independent Snapshot; active model/tool tasks prevent it.
