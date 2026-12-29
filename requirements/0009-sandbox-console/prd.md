@@ -1,6 +1,6 @@
-# Product Requirements: Sandbox Lifecycle and Administration
+# Product Requirements: Sandbox Lifecycle, Usage, and User Policy
 
-Status: Lifecycle and administrator editability accepted; detailed defaults and bounds proposed
+Status: Lifecycle and user-scoped usage/policy direction accepted (D004); detailed defaults and bounds proposed
 
 ## Product behavior
 
@@ -12,15 +12,23 @@ Show authoritative state, task/operation, last activity, idle/sleep/lease deadli
 
 Owner actions: pause, resume, save now, release compute. End conversation prevents future work and schedules save/release. Workspace deletion is a separate confirmed action. Disable conflicting buttons and show actionable errors without provider secrets or response bodies. Bound polling and stop it when the page is inactive.
 
-## Administrator Sandbox screen
+## Sandbox page for every user
 
-Provide a persisted policy editor, resource list, revision history, actor/timestamp audit, and rollback. Only platform administrators may change global policy or inspect authorized fleet metadata. Ordinary users see their own effective limits and cannot raise them through direct API calls.
+Every signed-in user, including administrators, gets the same Sandbox page scoped to their own sandboxes. The administrator role is not a superuser: it only adds account management and platform LLM provider management. Administrators must see and operate their own Projects, chats, and sandboxes exactly like ordinary users.
 
-Each setting shows units, defaults, bounds, provider/deployment ceilings, validation errors and cost/data-loss implications. Save includes a diff preview and application scope: new instances by default, eligible existing instances only by a separate confirmed action. Rollback creates a new revision; stale edits conflict. Service/storage keys and arbitrary cloud endpoints are never returned or editable through this page.
+The page shows the signed-in user's sandbox usage: current sandbox count and lifecycle state, active tasks, file save state and last successful OSS save, idle/sleep/lease deadlines, effective policy revision, and measured limits. It lists only the user's current sandboxes; the project name and chat links navigate to Projects or Chat. Projects remains the single project directory, so Sandbox must not repeat the "all workspaces" inventory.
 
-## Administrator policy parameters
+The user can edit their own policy within deployment-configured bounds. The user-editable subset is sleep when idle, idle time before sleep, and sleep time before save and release. Deployment-wide capacity, provider leases, archive timeouts, quotas, retention, and safety ceilings are deployment configuration, not user or administrator page controls. Users can see their effective limits but cannot raise them through direct API calls.
 
-Every tuning value below requires an admin UI control and backend validation; none may exist only as a hard-coded value or environment toggle. The 60-second idle and one-hour sleep values are agreed starting points. Other defaults and bounds are proposed for implementation validation, not authorization to allocate resources. Server validation must also enforce verified provider limits and operator safety caps.
+## Deployment configuration and administrator scope
+
+Deployment-wide settings (instance capacity, provider leases, archive timeouts, provider safety ceilings, user-policy defaults/bounds, retention) are changed through deployment configuration. They are not exposed as a Sandbox policy editor in the web console. Administrators only manage accounts/platform LLM access and platform LLM providers. The browser-facing administrator API must not expose sandbox fleet inventory or global sandbox policy editing.
+
+Policy writes are per user, validated server-side, recorded with actor/timestamp/revision, and reject stale edits. Service/storage keys and arbitrary cloud endpoints are never returned or editable. Global deployment limits remain authoritative even when an administrator is also editing their own user policy.
+
+## Policy parameters and scope
+
+The parameter catalog below is the target policy catalog. The current user-editable subset is `idle_pause_enabled`, `idle_timeout_seconds`, and `sleep_retention_seconds`; all other listed fields are deployment/operator configuration and must not be exposed as user or administrator page controls. Every user-editable value requires server-side validation against deployment-configured bounds; it must not be bypassable through direct API calls. The 60-second idle and one-hour sleep values are agreed starting points. Other defaults and bounds are proposed for implementation validation, not authorization to allocate resources. Server validation must also enforce verified provider limits and operator safety caps.
 
 | Field | Proposed initial value | Validation / effect |
 | --- | --- | --- |
@@ -59,8 +67,9 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 
 ## Acceptance criteria
 
-- Admin can edit, validate, save, inspect history, and roll back every listed tuning value without rebuilding images.
-- Direct API calls cannot bypass admin authorization, owner isolation, validation or deployment/provider caps.
+- Users can view their own sandbox usage and edit their own allowed policy fields; administrators have no additional Sandbox, policy, or fleet controls.
+- Direct API calls cannot bypass owner isolation, validation, or deployment/provider caps; account and platform-LLM-provider routes remain admin-only.
+- The Sandbox page does not duplicate the Projects directory and its project entries navigate to Projects or Chat.
 - Idle pause creates neither an OSS archive nor an independent Snapshot; active model/tool tasks prevent it.
 - Same-instance resume preserves current state; replacement provisioning restores only committed OSS files.
 - Sleep expiry schedules quota-accounted archival wake, successful archive commit, then provider destruction.
@@ -70,4 +79,4 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 
 ## Non-goals
 
-Direct OSS workspace mounting, independent Snapshot management, arbitrary cloud administration, automatic production deployment, and hard currency caps derived from delayed billing. Runtime implementation and paid acceptance are separate gates.
+Direct OSS workspace mounting, independent Snapshot management, an administrator-only fleet/policy console, arbitrary cloud administration, automatic production deployment, and hard currency caps derived from delayed billing. Runtime implementation and paid acceptance are separate gates.

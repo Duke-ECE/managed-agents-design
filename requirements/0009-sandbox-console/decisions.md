@@ -66,4 +66,60 @@ Deliver policy APIs, persistence, history/rollback and safe in-flight behavior, 
 
 ### Related work
 
-- [PRD parameter catalog](prd.md#administrator-policy-parameters)
+- [PRD parameter catalog](prd.md#policy-parameters-and-scope)
+
+## D004: Sandbox usage and policy belong to every user
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+The user clarified that the `admin` role exists only while developing the
+deployment. Its only difference from an ordinary signed-in account is that it
+can manage accounts and add or manage the platform LLM provider. The previous
+Sandbox page was administrator-only and listed deployment-wide workspaces,
+which duplicated Projects after Projects became the user-facing project
+directory. The user also confirmed that ordinary users should be able to see
+their own sandbox usage and operate their own policy.
+
+### Decision
+
+- Remove the administrator-only Sandbox screen and the browser-facing global
+  sandbox inventory/policy controls. Administrators see and operate their own
+  projects and sandboxes exactly like ordinary users.
+- Every signed-in user gets an owner-scoped Sandbox page: usage summary,
+  current sandboxes, and their own policy. Projects remains the only project
+  directory; Sandbox entries link to Projects or Chat instead of repeating a
+  workspace inventory.
+- User policy is stored per owner. The initially editable subset is sleep when
+  idle, idle timeout, and sleep retention. Deployment-wide capacity, provider
+  lease, archive timeout, quotas, retention, and safety ceilings remain
+  deployment configuration and cannot be changed through a user or admin page.
+- Policy revisions are per owner. New revisions apply to newly allocated
+  sandboxes; existing sandboxes keep the policy revision they pinned. Bounds
+  and locked deployment fields are enforced by the service, not just the UI.
+- The existing privileged manager policy RPCs carry an actor/owner and are
+  reused with the authenticated owner identity. No new wire field is required
+  for the first owner-scoped iteration; any contract wording change must still
+  be reviewed in `protos` before it is described as released.
+
+### Consequences
+
+The manager must resolve and persist policy per owner while reading deployment
+defaults from manager configuration. The gateway must expose owner-scoped
+policy routes and remove `/api/admin/sandboxes` and
+`/api/admin/workspace-policy`. The Sandbox UI must be rewritten around the
+signed-in user's own data. Existing administrator policy rows act as the
+deployment default until deployment configuration takes over; they are no
+longer edited from the browser.
+
+This supersedes D003's administrator-only policy screen and the
+administrator Sandbox screen described in the PRD.
+
+### Related work
+
+- [User-scoped Sandbox requirements](prd.md#sandbox-page-for-every-user)
+- [Policy and usage design](design.md#policy-application)
+- [Roles in the web console](../../../AGENTS.md#roles-in-the-web-console)

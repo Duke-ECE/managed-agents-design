@@ -1,10 +1,10 @@
 # Delivery Plan
 
-Status: Core lifecycle, shared workspaces, administrator console and CLI accepted in local staging. The wider policy catalog and recovery backlog remain open.
+Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/policy direction are in local staging. D004 removes the administrator-only Sandbox screen; the wider policy catalog and recovery backlog remain open.
 
 ## Work by repository
 
-- [x] Record accepted deep-sleep/delayed-OSS lifecycle and admin policy editability; add PRD and lifecycle diagram (design).
+- [x] Record accepted deep-sleep/delayed-OSS lifecycle and initial policy direction; add PRD and lifecycle diagram (design).
 - [x] Implement timing-policy validation and deterministic lifecycle decisions in the existing sandbox-manager session slice; verify idle/task/expiry/archive failure boundaries without cloud calls.
 - [x] Verify explicit provider pause, read-only paused status, same-instance file recovery and bounded timeout renewal in a paid single-instance probe.
 - [x] Implement a bounded regular-file archive codec and verify a tiny OSS upload/destroy/recreate/download/restore path in a separately gated paid probe.
@@ -14,9 +14,17 @@ Status: Core lifecycle, shared workspaces, administrator console and CLI accepte
 - [ ] P0: Implement durable metadata, operations, quotas and audited policy revisions with PostgREST/memory adapters and timestamped RLS migrations (sandbox-manager).
 - [ ] P0: Implement idle deep sleep, rolling leases, same-instance resume, archive-wake scheduling and restart reconciliation (sandbox-manager, runtime).
 - [ ] P0: Implement bounded local workspace archive/restore through OSS, commit-before-destroy, manual save and failure recovery (sandbox-manager).
-- [ ] P0: Implement backend admin policy get/update/history/rollback, authorization, validation and scoped application to existing instances (backend, sandbox-manager).
-- [ ] P0: Build administrator Sandbox editor for every PRD parameter, change preview, history and effective-policy display (frontend).
-- [ ] P0: Define owner-scoped status/release API; release additive proto changes first if needed (protos, backend, sandbox-manager).
+- [x] P0: Implement per-owner policy storage seeded from deployment defaults, with owner policy applied when a workspace allocates compute (sandbox-manager).
+- [x] P0: Implement owner-scoped policy get/update with validation, stale-edit conflicts and locked deployment fields; expose it to signed-in users (backend, sandbox-manager).
+- [x] P0: Remove administrator-only sandbox inventory/global-policy browser routes and the Sandbox administrator screen; keep the administrator role limited to accounts/platform LLM access and platform LLM provider management (backend, frontend).
+- [x] P0: Build the owner-scoped Sandbox page for every signed-in user: usage summary, current sandboxes, project/chat links and user policy editor (frontend).
+- [x] P0: Keep Projects as the only project directory; Sandbox project links navigate to Projects/Chat instead of repeating an all-workspaces list (frontend).
+- [x] P0: Update the CLI to owner-scoped sandbox listing and policy commands; remove deployment-wide inventory/policy commands (managed-agents-cli).
+- [x] P0: Reuse the existing owner-scoped session/workspace status and action APIs for the Sandbox page; no new wire contract was required for this iteration (backend, frontend).
+- [ ] P1: Add an owner-scoped usage/inventory API so Sandbox totals and current-sandbox rows are not limited to paginated chat/workspace reads (protos, backend, sandbox-manager, frontend).
+- [ ] P1: Publish proto wording for actor-scoped policy RPC use; the current v0.13.0 comments still describe them as administrator-only (protos).
+- [ ] P1: Move deployment-wide policy defaults/bounds from the legacy manager policy row into explicit deployment configuration (sandbox-manager, polyagent-deploy).
+- [ ] P1: Verify the Sandbox page with a real non-administrator account (frontend).
 - [ ] P0: Implement Sandbox tab with status, TTL countdown, limits, loading/empty/error states, and manual refresh (frontend).
 - [ ] P0: Add confirmed release control, duplicate-action protection, cleanup-failure visibility, and chat/tool-state coordination (frontend, backend, runtime).
 - [ ] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
@@ -287,6 +295,11 @@ page and chat. It supports listing and selecting workspaces, structured chat
 events, sandbox status and lifecycle operations, and administrator inventory
 and policy. No protocol or server changes were needed.
 
+D004 subsequently removed the browser-facing administrator inventory and
+policy routes. The CLI's `sandbox list` and `sandbox policy` commands now use
+owner-scoped session/workspace and policy endpoints, and the deployment-wide
+`--max-instances` and `--status all` options are gone.
+
 Against local Compose, the CLI bound a new DeepSeek session to an existing
 workspace, consumed a completed stream, checked durable history and ended the
 new session while the original binding stayed open. A separate session
@@ -327,4 +340,70 @@ independent workspaces ran real write calls concurrently with distinct
 Alibaba instances, then archived and released them. The administrator form
 saved a finite limit of two and returned to unlimited.
 
-Accepted decisions D002/D003 replace the draft no-pause scope with deep sleep, delayed OSS archival, and admin-adjustable policy. Requirement status is Implementing, not Completed; detailed contracts/default bounds remain proposed. The prior documentation-only update changed no service, credential, OSS Bucket, or provider setting. Storage provisioning and its tiny verification were separate preparation work, not an end-to-end lifecycle acceptance test.
+Accepted decisions D002/D003 replace the draft no-pause scope with deep sleep, delayed OSS archival, and admin-adjustable policy. D004 removes the administrator-only Sandbox screen and makes sandbox usage/policy owner-scoped for every signed-in user. Requirement status is Implementing, not Completed; detailed contracts/default bounds remain proposed. The prior documentation-only update changed no service, credential, OSS Bucket, or provider setting. Storage provisioning and its tiny verification were separate preparation work, not an end-to-end lifecycle acceptance test.
+
+### User-scoped Sandbox usage and policy (2026-12-29)
+
+D004 removes the administrator-only Sandbox screen. Sandbox is now owner-scoped
+for every signed-in user; Projects remains the only project directory. The
+administrator role is limited to account/platform LLM access and platform LLM
+provider management.
+
+Implemented in the local worktrees:
+
+- sandbox-manager: per-owner policy records seeded from the deployment default
+  policy; deployment-owned capacity/provider/archive fields are overlaid on
+  every read; owner policy supports the editable idle/sleep subset with
+  revision conflicts and idempotent retries; workspace allocation and reused
+  released workspaces pin the owner policy; owner policy records are excluded
+  from inventory pagination.
+- managed-agents-backend: `GET/PUT /api/sandboxes/policy` are signed-in
+  owner-scoped routes. The browser-facing `/api/admin/sandboxes` and
+  `/api/admin/workspace-policy` routes and the backend `ListSandboxInventory`
+  path were removed. `GET /api/admin/members`, member mutation, and
+  `/api/admin/users` remain the administrator surface.
+- managed-agents-frontend: Sandbox moved to the normal navigation for every
+  signed-in user; the administrator-only Sandbox page and policy editor were
+  replaced by an owner page with usage totals, current sandboxes, and
+  sleep/idle/retention policy editing. Project names link to
+  `/workspaces?project=<id>`, and Projects selects that project from the URL.
+- managed-agents-cli: `sandbox list` now groups the signed-in user's sessions
+  by workspace and only shows current sandboxes; `sandbox policy show/set` use
+  `/api/sandboxes/policy`. Deployment capacity edits (`--max-instances`) and
+  the deployment-wide inventory (`--status all`) were removed. The TypeScript
+  SDK was not changed because it exposes session operations only.
+- Documentation: root and backend AGENTS role rules, requirement 0009,
+  `managed-agents-docs-aliyun` service/frontend guides, and `polyagent-deploy`
+  local validation guidance were updated.
+
+Verification:
+
+- `go vet ./...` and `go test ./...` passed in `sandbox-manager-aliyun` and
+  `managed-agents-backend-aliyun` (writable local Go cache).
+- `node --test test/*.test.mjs` passed all 12 frontend tests; `npm run build`
+  passed.
+- `go build ./...`, `go vet ./...`, and `go test ./...` passed in
+  `managed-agents-cli`.
+- `npm run docs:build` passed in `managed-agents-docs-aliyun`.
+- The local Compose images for sandbox-manager, backend, and web were rebuilt
+  from the adjacent worktrees and the stack was recreated healthy.
+- Browser verification: admin login succeeded; Sandbox appeared in the normal
+  navigation; policy GET returned revision 1 and PUT returned revision 2;
+  `/workspaces?project=<id>` selected the requested project; no console or
+  network errors were recorded. A real non-admin session was not available, so
+  the ordinary-user view was simulated by overriding `/api/me` to
+  `is_admin=false`; Sandbox remained in the navigation and `/sandboxes` stayed
+  on the Sandbox page. A Playwright-intercepted active row verified the project
+  deep link; no synthetic data was persisted. Saving policy during the check
+  created an owner policy revision for the admin test account.
+- CLI verification against the local Compose stack: email/password login and
+  `whoami` succeeded; `sandbox list --json` returned owner-scoped counts
+  (`current: 0`, `files_saved: 9`) through session/workspace APIs;
+  `sandbox policy show` returned revision 2 with the user fields, and
+  `sandbox policy set` saved revision 3 with the same values. The CLI help no
+  longer lists deployment capacity or administrator inventory commands.
+
+Remaining follow-ups are recorded in the work list: an owner-scoped usage
+endpoint, the proto wording/release for actor-scoped policy RPC use, deployment
+configuration for global policy/bounds, and verification with a real
+non-administrator account.

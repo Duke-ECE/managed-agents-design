@@ -8,22 +8,33 @@ Separate durable conversations, workspace files, and temporary compute. Use deep
 
 ## Decisions and alternatives
 
-Use a session Sandbox panel plus a standalone administrator Sandbox page for inventory and policy. Execute on local `/workspace`, not an OSS mount. Normal idle pause does not upload OSS or create an independent Snapshot. Provider shallow sleep is automatic infrastructure behavior, not an application-managed transition. See the [PRD](prd.md) for editable parameters and acceptance criteria.
+Use a session Sandbox panel, an owner-scoped Sandbox usage/policy page, and
+Projects as the single project directory. Do not add an administrator Sandbox
+screen: administrators only manage accounts/platform LLM access and platform
+LLM providers. Execute on local `/workspace`, not an OSS mount. Normal idle
+pause does not upload OSS or create an independent Snapshot. Provider shallow
+sleep is automatic infrastructure behavior, not an application-managed
+transition. See the [PRD](prd.md) for page behavior, editable policy fields and
+acceptance criteria.
 
-The administrator inventory uses the existing `ListWorkspaces` RPC with an
-additive v0.12.0 response. It reads the manager's stored lifecycle and binding
-metadata and returns one row per workspace, including absent and released compute.
-The gateway verifies administrator access; the manager requires the privileged
-internal token. Instance counts describe that deployment's tracked manager
-records, with uncertainty displayed separately from running and sleeping.
+The Sandbox page reads the signed-in owner's lifecycle metadata, usage and
+policy. Its project names and chat references navigate to Projects or Chat;
+it must not render a second "all workspaces" directory. The authoritative
+project list remains the Projects page.
+
+The CLI mirrors the same owner-scoped surface: `sandbox list` derives the
+signed-in user's current sandboxes from sessions/workspace status, `sandbox
+policy` uses the owner policy endpoint, and no deployment-wide sandbox
+inventory or policy command remains. The TypeScript SDK is unchanged because
+it exposes session operations only.
 
 ## Data model and contracts
 
-Sandbox-manager owns lifecycle, workspace export/import, operation serialization, quotas, and reconciliation. The gateway checks session ownership for user actions and administrator status for policy edits. Runtime reports task start/end through bounded heartbeat leases, including model waits. Session-manager remains authoritative for session state and history. Browser cloud IDs are not authorization; no provider/storage credentials reach the frontend or sandbox workspace.
+Sandbox-manager owns lifecycle, workspace export/import, operation serialization, quotas, and reconciliation. The gateway checks session ownership and the authenticated owner for sandbox usage/policy operations. Runtime reports task start/end through bounded heartbeat leases, including model waits. Session-manager remains authoritative for session state and history. Browser cloud IDs are not authorization; no provider/storage credentials reach the frontend or sandbox workspace.
 
 Persist workspace ownership/latest archive, instance provider ID/generation/state/deadlines, task leases, asynchronous operations, policy revisions, and audit history. Sandbox-manager owns timestamped migrations, PostgREST adapters and memory fakes. Enable RLS with no browser policies. Atomic database operations enforce leases, uniqueness, quota reservations and fencing; process-local locks alone are insufficient.
 
-Inspect existing RPCs first; release missing additive contracts through protos before consumers. Proposed HTTP capabilities are session status/pause/resume/save/release and administrator policy get/update/history/rollback. Lifecycle writes return operation IDs and require idempotency keys plus expected instance generation. Policy writes require an expected revision. These are proposed contracts, not existing endpoints.
+Inspect existing RPCs first; release missing additive contracts through protos before consumers. The existing actor-bearing manager policy RPCs are reused with the authenticated owner as the actor for the first owner-scoped iteration; their contract wording must be updated before this use is described as released. Browser-facing HTTP capabilities are owner-scoped sandbox policy get/update and the existing session status/pause/resume/save/release. Lifecycle writes return operation IDs and require idempotency keys plus expected instance generation. Policy writes require an expected revision and reject stale edits.
 
 ## Execution and recovery
 
@@ -65,9 +76,23 @@ On archive failure, retry within configured attempt/deadline limits; preserve by
 
 ### Policy application
 
-All tuning parameters in the [catalog](prd.md#administrator-policy-parameters) are editable through the admin UI and validated server-side. Durable revisioned policy is authoritative; environment settings retain secrets, bootstrap defaults and operator/provider safety ceilings. No arbitrary cloud endpoint/key editor is exposed.
+Deployment configuration owns global policy: deployment capacity, provider
+lease, archive timeout, quotas, retention, safety ceilings, and the defaults and
+bounds offered to user policy. These settings are not exposed as a Sandbox
+policy editor in the web console, and the administrator role grants no
+additional Sandbox policy control.
 
-New revisions apply to new instances by default. Existing instances keep their applied revision; applying eligible fields to them requires a separate impact preview and confirmation. In-flight operations pin a revision. Do not shorten thresholds retroactively into immediate destruction or prune archives merely on policy save. Rollback creates a new audited revision. Stale writes conflict; invalid updates fail atomically. Missing valid policy blocks new allocations, not cleanup.
+User policy is per owner, durable and revisioned. Users may edit only the
+[catalog](prd.md#policy-parameters-and-scope) fields explicitly assigned to the
+user subset; the service takes every other field from deployment configuration.
+No arbitrary cloud endpoint/key editor is exposed.
+
+Policy revisions are per owner. New revisions apply to new sandboxes by
+default; existing sandboxes keep the revision they pinned. In-flight operations
+pin a revision. Do not shorten thresholds retroactively into immediate
+destruction or prune archives merely on policy save. Stale writes conflict;
+invalid updates fail atomically. Missing valid policy blocks new allocations,
+not cleanup.
 
 ## Verification
 
@@ -108,7 +133,7 @@ that scope and rejects any task capability issued to a different session.
   generation and actual archive evidence separately.
 
 
-Use fake clocks and provider/storage seams to verify: idle pause makes no OSS upload/Snapshot; same-instance resume does not restore OSS; retention expiry wakes once, commits archive, then destroys; replacement restores committed files. Cover task/pause races, model waits, archive failure, restart reconciliation, quota reservation, policy conflicts, owner/admin authorization, provider expiry, end-session cleanup, and desktop/mobile layouts. Paid acceptance requires separate approval for a bounded write/pause/resume/archive/destroy/recreate/read test with resource cleanup. No paid test is authorized by this document update.
+Use fake clocks and provider/storage seams to verify: idle pause makes no OSS upload/Snapshot; same-instance resume does not restore OSS; retention expiry wakes once, commits archive, then destroys; replacement restores committed files. Cover task/pause races, model waits, archive failure, restart reconciliation, quota reservation, policy conflicts, owner isolation, the administrator's limited scope (accounts/platform LLM provider only), provider expiry, end-session cleanup, and desktop/mobile layouts. Paid acceptance requires separate approval for a bounded write/pause/resume/archive/destroy/recreate/read test with resource cleanup. No paid test is authorized by this document update.
 
 ## Open questions
 
