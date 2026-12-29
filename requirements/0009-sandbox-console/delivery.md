@@ -378,7 +378,7 @@ Implemented in the local worktrees:
 
 Verification:
 
-- `go vet ./...` and `go test ./...` passed in `sandbox-manager-aliyun` and
+- `go vet ./...` and `go test ./...` passed in `sandbox-manager` and
   `managed-agents-backend-aliyun` (writable local Go cache).
 - `node --test test/*.test.mjs` passed all 11 frontend tests; `npm run build`
   passed.

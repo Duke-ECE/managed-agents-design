@@ -13,7 +13,7 @@ Status: Local browser-to-Alibaba pilot verified under explicit CI exception; rel
 
 ## Pull requests and versions
 
-Local sandbox-manager worktree: `sandbox-manager-aliyun`, branch
+Local sandbox-manager checkout: `sandbox-manager`, branch
 `feat/aliyun-sandbox`, based on `e8205cc`. No release or PR yet.
 
 Additional local worktrees:
