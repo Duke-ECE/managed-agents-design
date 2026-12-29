@@ -311,4 +311,20 @@ Local CLI verification confirmed that the stuck slot cleared, a real
 sandbox accepted a write, and OSS save and release returned the fleet
 to zero instances. The single-instance deployment cap remains in effect.
 
+### Configurable deployment capacity
+
+[Protocol PR 12](https://github.com/Duke-ECE/protos/pull/12) published the optional
+capacity field in `v0.13.0`. The manager and gateway use that release. The
+local staging migration adds an atomic allocation function and indexes
+workspace reservations. Each workspace retains its independent allocation.
+The default is unlimited. A finite administrator setting counts creating,
+running, and sleeping instances and applies to future allocations.
+
+Disposable PostgreSQL tests covered default and explicit unlimited, a finite
+limit, released capacity, ownership and denied browser access. Go tests and
+race checks covered concurrent execution and admission. In local Compose, two
+independent workspaces ran real write calls concurrently with distinct
+Alibaba instances, then archived and released them. The administrator form
+saved a finite limit of two and returned to unlimited.
+
 Accepted decisions D002/D003 replace the draft no-pause scope with deep sleep, delayed OSS archival, and admin-adjustable policy. Requirement status is Implementing, not Completed; detailed contracts/default bounds remain proposed. The prior documentation-only update changed no service, credential, OSS Bucket, or provider setting. Storage provisioning and its tiny verification were separate preparation work, not an end-to-end lifecycle acceptance test.

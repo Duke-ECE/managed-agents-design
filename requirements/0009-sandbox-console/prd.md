@@ -39,6 +39,7 @@ Every tuning value below requires an admin UI control and backend validation; no
 | `archive_recovery_window_seconds` | 1800 | Finite original deadline, not reset by retries; below provider retention |
 | `provider_expiry_margin_seconds` | 600 | Covers wake/export/retry/cleanup and scheduling delay |
 | `max_active_instances` | 1 | Counts user execution and archival wakes; within deployment quota |
+| `max_allocated_instances` | 0 (unlimited) | Optional deployment-wide limit on creating, running, and sleeping allocations. Enforced on new allocations. |
 | `max_sleeping_instances` | 1 | Separate quota for billable sleeping resources |
 | `archive_reserved_active_slots` | 1 | At most active cap; scheduling priority, not prewarmed resources |
 | `max_workspace_bytes` | 104857600 (100 MiB) | Export/import hard bound; fail visibly rather than truncate |
