@@ -291,11 +291,13 @@ agent, model, project, or system prompt from the chat.
 
 ### Decision
 
-- Consecutive tool messages in a turn fold into one **Execution steps** group.
-  Its compact summary lists the tool names, one-line argument summaries, and
-  running/failed/succeeded/unavailable states, with a step count and failure
-  count. Expanding reveals full arguments and output for every step; the
-  detail area has a bounded height so a long tool run does not consume the
+- Consecutive tool messages in a turn fold into one **Execution steps** group
+  with two disclosure levels. The outer control starts collapsed and reveals
+  the step rows; its summary shows the step count and
+  running/failed/incomplete/completed status. Each row lists the tool, its
+  one-line argument summary, and its state, and expands independently to show
+  full arguments (including full written file content) and output. Expanded
+  detail areas have bounded heights so a long tool run does not consume the
   whole conversation view. The first-step sandbox boot presentation remains
   unchanged.
 - Existing chats expose a read-only **Context** dialog from the composer
@@ -322,6 +324,10 @@ active agent template, which may differ from a historically recorded prompt
 because template edits use reference semantics on resume; the dialog labels
 it as the current template. A deleted template leaves its chat's prompt
 unavailable while the durable session identity and model still display.
+The collapsed group can show a Completed state, but not an elapsed duration:
+session-manager assigns one append-time timestamp to every message in a turn,
+so the stored transcript has no reliable turn start. Showing "Completed in …"
+needs runtime/session-manager timing to be persisted per turn.
 
 ### Related work
 

@@ -30,6 +30,7 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
 - [x] P1: Group project-bound chats under collapsed Projects (keeping single-chat projects), add search auto-expand, a persisted resizable chat list, independent project/chat display names, the owner-scoped project-title API/migration, and concurrent owner inventory state loads (frontend, backend, sandbox-manager).
 - [x] P1: Fold consecutive tool calls into execution steps, add the read-only session Context dialog, and consolidate turn status and token usage into a composer-adjacent strip (frontend).
+- [ ] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration (agent-runtime, session-manager, frontend).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
 - [ ] P1: Cover policy conflicts, task/pause races, archival failure, quota pressure, expiry/restart, and end-session cleanup with fake clocks and integration seams.
@@ -500,16 +501,21 @@ D006 changes the default provider creation policy and adds a chat start state:
   composer-adjacent turn status strip; the old inline token and partial
   notices are removed from assistant bubbles. No backend or proto change was
   required.
-- Verification: `npx tsc -b`, `npm run build`, and 17 Node tests passed. Browser
-  checks used an existing 7-step transcript (collapsed preview with
-  `+4 more steps`, expansion to 7 steps and full command/output, failure and
-  success states) and a deterministic mocked SSE turn that showed
-  "Generating response…", "Starting sandbox…", running step, result, and final
-  token summary; the stop control disappeared after `done`. The Context dialog
+- Follow-up commit `dcb5784` makes Execution steps two-level: the outer header
+  reveals the step rows, each row expands independently for full arguments
+  (including write/edit file content) and output, a fully successful group
+  shows Completed, and per-tool icons distinguish read/write/edit/shell steps.
+- Verification: `npx tsc -b`, `npm run build`, and 18 Node tests passed. Browser
+  checks used existing all-success and failed transcripts: the outer header
+  started collapsed, expanded to the step rows, and each row expanded
+  independently with labeled Arguments/Output; full write content appeared and
+  the failed row showed its error. A deterministic mocked SSE turn showed the
+  outer header running → Completed, inner Starting sandbox → result, and the
+  final token summary; the stop control disappeared after `done`. The Context dialog
   was checked with loaded data (agent, model, custom endpoint, tools, project
   name/id, system prompt, chat id) and with delayed session/agent requests
   (loading labels instead of Unknown/Unavailable); Escape closed it. Mobile
   dialog width fit within the 390px viewport with no horizontal overflow, dark
   theme rendered without errors, and the console reported no errors. The
-  simulated-stream test created a temporary session and empty workspace; both
-  were removed after verification.
+  mocked-stream verification made no durable transcript or workspace changes;
+  the earlier temporary session and empty workspace were removed.

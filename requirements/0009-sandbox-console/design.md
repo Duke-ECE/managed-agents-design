@@ -49,8 +49,10 @@ double-click reset with a browser-persisted width.
 Existing chats show the same context through a read-only dialog: chat
 identity, active agent, durable session model, provider/tools, linked project,
 and the current agent template's system prompt. Consecutive tool calls fold
-into expandable execution steps whose compact summary lists tool names,
-argument summaries, and state, with full arguments/output on expansion. A
+into an Execution steps group with two disclosure levels: the outer control
+reveals the step rows, which list tool names, argument summaries, and state,
+and each row expands independently for full arguments (including written file
+content) and output. A fully successful group is labeled Completed. A
 composer-adjacent turn status carries generation, sandbox start, tool progress,
 interruption, and the last turn's token summary; assistant bubbles no longer
 carry token lines. The transcript still hides system and config turns.

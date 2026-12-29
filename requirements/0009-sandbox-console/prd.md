@@ -25,7 +25,8 @@ name is owner-scoped and never changes its workspace identity or its chats.
 Existing chats provide a read-only Context view of the chat identity, active
 agent/model/provider, linked project, and the current agent template's system
 prompt. Consecutive tool calls are presented as expandable execution steps
-with arguments, output, and tool state, not as model text. A compact
+with two disclosure levels (the group lists the steps; each step expands to
+arguments and output), and tool state is distinct from model text. A compact
 composer-adjacent turn status covers response generation, sandbox start, tool
 progress, interrupted turns, and the last turn's token usage; token counts are
 not repeated inline in assistant messages.
@@ -98,9 +99,10 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 - Project and chat names can be edited independently, with project names stored
   owner-scoped; the Context view shows session, agent, project, and system-prompt
   details without credentials.
-- Consecutive tool calls appear as grouped execution steps with arguments,
-  output, and status; turn status and token usage live in the composer-adjacent
-  status line rather than inline in messages.
+- Consecutive tool calls appear as a two-level Execution steps group whose
+  outer control lists the steps and whose rows expand independently to
+  arguments and output with status; turn status and token usage live in the
+  composer-adjacent status line rather than inline in messages.
 - Owner usage totals and current sandboxes come from the owner-scoped usage API without per-session workspace fan-out.
 - New sandboxes allow outbound Internet access by default; deployment configuration can disable it without adding a user or administrator policy control.
 - The first tool call that starts a sandbox shows a dedicated "Starting sandbox" animation until its tool result arrives.
