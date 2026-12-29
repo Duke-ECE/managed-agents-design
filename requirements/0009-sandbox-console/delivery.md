@@ -432,3 +432,24 @@ D005 adds the dedicated owner usage contract and removes the session fan-out:
   `/api/sandboxes/policy`, and `/api/sandboxes/usage`, with no per-session
   workspace calls; the CLI admin and member list commands both used the new
   endpoint.
+
+### Sandbox Internet access and first-tool start feedback (2026-12-29)
+
+D006 changes the default provider creation policy and adds a chat start state:
+
+- `sandbox-manager` now passes `AllowInternetAccess` through the Alibaba
+  adapter, defaulting to enabled when `ALI_SANDBOX_INTERNET_ACCESS` is unset
+  and applying the same setting to disposable and durable lifecycle creation.
+  `ALI_SANDBOX_INTERNET_ACCESS=0` disables Internet access; invalid values fail
+  startup. The Compose override forwards the variable to the manager.
+- The chat view detects the first tool call of a session with no prior tool
+  history and shows a dedicated "Starting sandbox" animation in the assistant
+  status and tool row until the first tool result. Other waiting and later tool
+  states keep the normal spinner.
+- Verification: `sandbox-manager` `go vet ./...` and `go test ./...` passed;
+  frontend `node --test test/*.test.mjs` (11 tests) and `npm run build` passed.
+  The local sandbox-manager and web images were rebuilt and the stack recreated
+  healthy. A real browser chat whose first tool call ran
+  `curl -sS -m 15 -o /dev/null -w '%{http_code}' https://github.com` showed the
+  "Starting sandbox" animation and then returned HTTP `200`. The test session
+  was purged, and the documentation build and whitespace checks passed.

@@ -172,3 +172,44 @@ an unavailable-usage response rather than an incomplete session-derived list.
 - [Owner-scoped Sandbox requirements](prd.md#sandbox-page-for-every-user)
 - [Usage contract design](design.md#data-model-and-contracts)
 - [Delivery verification](delivery.md)
+
+## D006: Sandbox Internet default and first-tool start feedback
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+The local Alibaba adapter requested Internet access off on every sandbox
+creation, so a chat could not clone a public GitHub repository. The user asked
+for outbound Internet access to be on by default and configurable in the
+deployment, and for the first task that starts the sandbox to show an explicit
+"Starting sandbox" animation instead of a generic spinner.
+
+### Decision
+
+- `sandbox-manager` treats an unset `ALI_SANDBOX_INTERNET_ACCESS` as enabled and
+  applies it to both disposable and durable Alibaba creation. The value must
+  parse as a Go boolean; an invalid value fails startup. It remains deployment
+  configuration rather than a user or browser-administrator policy field.
+- The chat frontend marks the first tool call in a session with no prior tool
+  history as the sandbox boot signal and shows a dedicated non-spinning
+  "Starting sandbox" animation until the first tool result. This uses the
+  existing tool event stream, so no wire-contract change is required.
+
+### Consequences
+
+New sandboxes have outbound Internet access by default; deployments that need
+the old isolation set `ALI_SANDBOX_INTERNET_ACCESS=0`. The start indicator is a
+client-side presentation heuristic: later tool calls, including a wake of a
+sleeping workspace in a session that already used tools, keep the normal running
+state. A future manager lifecycle event can replace the heuristic if exact
+wake/restore feedback is needed.
+
+### Related work
+
+- [Alibaba sandbox requirements](../0008-aliyun-sandbox/README.md)
+- [Product behavior](prd.md#product-behavior)
+- [Deployment configuration](design.md#policy-application)
+- [Delivery verification](delivery.md)

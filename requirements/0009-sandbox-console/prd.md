@@ -6,6 +6,8 @@ Status: Lifecycle and user-scoped usage/policy direction accepted (D004); detail
 
 Users resume a recent task in its original deep-sleeping environment. After longer inactivity, the manager wakes that environment to archive files to OSS and destroys compute only after a successful commit. A replacement restores files, not processes or memory. Normal pause performs no OSS upload and creates no independent Snapshot. Provider-automatic shallow sleep is outside application policy.
 
+When the first tool call in a chat starts a sandbox, the chat shows an explicit "Starting sandbox" state with a dedicated animation until the tool result arrives. Other waiting periods use the normal thinking state; later tool calls use the normal running state.
+
 ## Session Sandbox tab
 
 Show authoritative state, task/operation, last activity, idle/sleep/lease deadlines, effective policy revision, workspace size, and last successful OSS save. Distinguish sleeping from saved and file recovery from process recovery. Show limits and measured usage without claiming a guaranteed monetary cost.
@@ -22,7 +24,7 @@ The user can edit their own policy within deployment-configured bounds. The user
 
 ## Deployment configuration and administrator scope
 
-Deployment-wide settings (instance capacity, provider leases, archive timeouts, provider safety ceilings, user-policy defaults/bounds, retention) are changed through deployment configuration. They are not exposed as a Sandbox policy editor in the web console. Administrators only manage accounts/platform LLM access and platform LLM providers. The browser-facing administrator API must not expose sandbox fleet inventory or global sandbox policy editing.
+Deployment-wide settings (instance capacity, provider leases, archive timeouts, provider safety ceilings, user-policy defaults/bounds, retention, and new-sandbox outbound Internet access) are changed through deployment configuration. They are not exposed as a Sandbox policy editor in the web console. Administrators only manage accounts/platform LLM access and platform LLM providers. The browser-facing administrator API must not expose sandbox fleet inventory or global sandbox policy editing.
 
 Policy writes are per user, validated server-side, recorded with actor/timestamp/revision, and reject stale edits. Service/storage keys and arbitrary cloud endpoints are never returned or editable. Global deployment limits remain authoritative even when an administrator is also editing their own user policy.
 
@@ -69,6 +71,8 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 
 - Users can view their own sandbox usage and edit their own allowed policy fields; administrators have no additional Sandbox, policy, or fleet controls.
 - Owner usage totals and current sandboxes come from the owner-scoped usage API without per-session workspace fan-out.
+- New sandboxes allow outbound Internet access by default; deployment configuration can disable it without adding a user or administrator policy control.
+- The first tool call that starts a sandbox shows a dedicated "Starting sandbox" animation until its tool result arrives.
 - Direct API calls cannot bypass owner isolation, validation, or deployment/provider caps; account and platform-LLM-provider routes remain admin-only.
 - The Sandbox page does not duplicate the Projects directory and its project entries navigate to Projects or Chat.
 - Idle pause creates neither an OSS archive nor an independent Snapshot; active model/tool tasks prevent it.

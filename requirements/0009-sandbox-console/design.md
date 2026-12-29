@@ -27,6 +27,12 @@ owner usage endpoint, `sandbox policy` uses the owner policy endpoint, and no
 deployment-wide sandbox inventory or policy command remains. The TypeScript
 SDK is unchanged because it exposes session operations only.
 
+The chat view presents the first tool call of a session as a sandbox start:
+it shows a dedicated "Starting sandbox" animation in the assistant status and
+tool row until the first tool result arrives, rather than the generic thinking
+spinner. This is a presentation signal derived from the existing tool stream;
+the manager remains authoritative for lifecycle phases.
+
 ## Data model and contracts
 
 Sandbox-manager owns lifecycle, workspace export/import, operation serialization, quotas, and reconciliation. The gateway checks session ownership and the authenticated owner for sandbox usage/policy operations. Runtime reports task start/end through bounded heartbeat leases, including model waits. Session-manager remains authoritative for session state and history. Browser cloud IDs are not authorization; no provider/storage credentials reach the frontend or sandbox workspace.
@@ -94,6 +100,11 @@ User policy is per owner, durable and revisioned. Users may edit only the
 [catalog](prd.md#policy-parameters-and-scope) fields explicitly assigned to the
 user subset; the service takes every other field from deployment configuration.
 No arbitrary cloud endpoint/key editor is exposed.
+
+Deployment configuration also owns provider create-time settings, including
+outbound Internet access for new sandboxes. Internet access defaults to enabled
+and `ALI_SANDBOX_INTERNET_ACCESS=0` disables it; this is not a user or browser
+administrator policy field.
 
 Policy revisions are per owner. New revisions apply to new sandboxes by
 default; existing sandboxes keep the revision they pinned. In-flight operations

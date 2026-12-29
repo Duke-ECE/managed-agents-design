@@ -56,6 +56,8 @@ short-lived instance, followed by verification that no instance remains.
 
 The authorized 2026-12-28 live smoke verified the built-in `base` template and
 SDK command/file execution in `cn-hangzhou`; see delivery evidence. Network
-policy enforcement and other templates remain unverified. A local browser pilot
-was subsequently activated and verified under the explicit D005 CI exception;
-release/review and general rollout remain pending.
+policy enforcement and other templates remain unverified; the local staging
+deployment has since verified outbound HTTPS to GitHub with default Internet
+access enabled. A local browser pilot was subsequently activated and verified
+under the explicit D005 CI exception; release/review and general rollout remain
+pending.
