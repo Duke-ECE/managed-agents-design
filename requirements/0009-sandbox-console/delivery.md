@@ -295,4 +295,20 @@ instance, and read the marker back. Save and release completed, and the
 manager reported zero tracked instances. The small test archive and ended
 chats remain in staging. Go build, vet and tests passed.
 
+### Workspace terminology and abandoned creation recovery
+
+The local console exposes **Workspaces** for users and retains **Sandbox**
+for administrator inventory and policy. The chat panel uses **Workspace**
+and shows runtime and file status. A workspace row can preselect that
+workspace for a new chat. Browser checks covered the workspace picker,
+the administrator page, and the ordinary-user redirect from the old route.
+
+The local manager now recovers a create that never recorded a provider ID
+after the original task ends, a five-minute grace period passes, and a
+successful provider inventory confirms no running or paused instances.
+The persisted recovery decision allows cleanup to resume after interruption.
+Local CLI verification confirmed that the stuck slot cleared, a real
+sandbox accepted a write, and OSS save and release returned the fleet
+to zero instances. The single-instance deployment cap remains in effect.
+
 Accepted decisions D002/D003 replace the draft no-pause scope with deep sleep, delayed OSS archival, and admin-adjustable policy. Requirement status is Implementing, not Completed; detailed contracts/default bounds remain proposed. The prior documentation-only update changed no service, credential, OSS Bucket, or provider setting. Storage provisioning and its tiny verification were separate preparation work, not an end-to-end lifecycle acceptance test.
