@@ -373,18 +373,18 @@ Implemented in the local worktrees:
   the deployment-wide inventory (`--status all`) were removed. The TypeScript
   SDK was not changed because it exposes session operations only.
 - Documentation: root and backend AGENTS role rules, requirement 0009,
-  `managed-agents-docs-aliyun` service/frontend guides, and `polyagent-deploy`
+  `managed-agents-docs` service/frontend guides, and `polyagent-deploy`
   local validation guidance were updated.
 
 Verification:
 
 - `go vet ./...` and `go test ./...` passed in `sandbox-manager` and
-  `managed-agents-backend-aliyun` (writable local Go cache).
+  `managed-agents-backend` (writable local Go cache).
 - `node --test test/*.test.mjs` passed all 11 frontend tests; `npm run build`
   passed.
 - `go build ./...`, `go vet ./...`, and `go test ./...` passed in
   `managed-agents-cli`.
-- `npm run docs:build` passed in `managed-agents-docs-aliyun`.
+- `npm run docs:build` passed in `managed-agents-docs`.
 - The local Compose images for sandbox-manager, backend, and web were rebuilt
   from the adjacent worktrees and the stack was recreated healthy.
 - Browser verification: admin login succeeded; Sandbox appeared in the normal

@@ -16,13 +16,13 @@ Status: Local browser-to-Alibaba pilot verified under explicit CI exception; rel
 Local sandbox-manager checkout: `sandbox-manager`, branch
 `feat/aliyun-sandbox`, based on `e8205cc`. No release or PR yet.
 
-Additional local worktrees:
+Additional local feature checkouts:
 
-- `agent-runtime-aliyun`, `feat/aliyun-sandbox-auth`, based on the deployment's
+- `agent-runtime`, `feat/aliyun-sandbox-auth`, based on the deployment's
   locked runtime `d33ff0ae59afcb5c04866fa91a2b1cde56cb170d`.
-- `managed-agents-backend-aliyun`, `feat/aliyun-sandbox-auth`, based on locked
+- `managed-agents-backend`, `feat/aliyun-sandbox-auth`, based on locked
   backend `26e5600a6bfb17676321838f592e2fa8a92166d7`.
-- `managed-agents-docs-aliyun`, `docs/aliyun-sandbox-pilot`, based on `df93040`.
+- `managed-agents-docs`, `docs/aliyun-sandbox-pilot`, based on `df93040`.
 - Existing private `polyagent-deploy` checkout: configuration-only changes;
   `sources.lock.json` and default `compose.yaml` unchanged.
 
