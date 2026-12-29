@@ -33,6 +33,31 @@ tool row until the first tool result arrives, rather than the generic thinking
 spinner. This is a presentation signal derived from the existing tool stream;
 the manager remains authoritative for lifecycle phases.
 
+Chat groups project-bound conversations under Projects using the owner sandbox
+usage projection, keeping single-chat projects and placing ungrouped chats
+under Recents. Projects start collapsed and search expands matching groups.
+The browser caches the owner mapping to avoid a flat/grouped flash and shows a
+loading skeleton until a mapping or cached copy is available; deployments
+without shared workspace identity keep the flat list. Project display names
+are gateway-owned, owner-scoped overrides in `workspace_titles`; workspace
+identity remains in the manager, and session titles remain session-manager
+data. `GET /api/workspaces` and `/api/sandboxes/usage` apply the override after
+their derived fallback; `PATCH /api/workspaces/:id/title` validates ownership.
+The chat-list divider supports pointer drag, keyboard adjustment, and
+double-click reset with a browser-persisted width.
+
+Existing chats show the same context through a read-only dialog: chat
+identity, active agent, durable session model, provider/tools, linked project,
+and the current agent template's system prompt. Consecutive tool calls fold
+into expandable execution steps whose compact summary lists tool names,
+argument summaries, and state, with full arguments/output on expansion. A
+composer-adjacent turn status carries generation, sandbox start, tool progress,
+interruption, and the last turn's token summary; assistant bubbles no longer
+carry token lines. The transcript still hides system and config turns.
+`sandbox-manager` reads owned workspace state with a bounded concurrent worker
+pool while preserving directory order and error propagation so grouping and
+usage remain usable for owners with many workspaces.
+
 ## Data model and contracts
 
 Sandbox-manager owns lifecycle, workspace export/import, operation serialization, quotas, and reconciliation. The gateway checks session ownership and the authenticated owner for sandbox usage/policy operations. Runtime reports task start/end through bounded heartbeat leases, including model waits. Session-manager remains authoritative for session state and history. Browser cloud IDs are not authorization; no provider/storage credentials reach the frontend or sandbox workspace.
@@ -45,6 +70,8 @@ chat/project titles best-effort from the owner's session list, computes usage
 counts, and exposes `GET /api/sandboxes/usage`. The web page and CLI consume
 that endpoint instead of fanning out over sessions. Owner usage requires
 shared workspace identity; a deployment without it reports usage unavailable.
+Successfully stored project display-name overrides take precedence over the
+derived session-derived title in the workspace list and usage projection.
 
 Persist workspace ownership/latest archive, instance provider ID/generation/state/deadlines, task leases, asynchronous operations, policy revisions, and audit history. Sandbox-manager owns timestamped migrations, PostgREST adapters and memory fakes. Enable RLS with no browser policies. Atomic database operations enforce leases, uniqueness, quota reservations and fencing; process-local locks alone are insufficient.
 

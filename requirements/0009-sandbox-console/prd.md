@@ -8,6 +8,28 @@ Users resume a recent task in its original deep-sleeping environment. After long
 
 When the first tool call in a chat starts a sandbox, the chat shows an explicit "Starting sandbox" state with a dedicated animation until the tool result arrives. Other waiting periods use the normal thinking state; later tool calls use the normal running state.
 
+## Chat workspace presentation
+
+Chat is the primary workspace where project identity and sandbox state appear.
+The app navigation collapses to an icon rail on chat routes, the session title
+lives in the top header, and the chat list has a resizable divider whose width
+persists in the browser. The list groups project-bound chats under Projects and
+ungrouped chats under Recents. Projects start collapsed, every project is
+listed (including single-chat projects), and search expands matching groups.
+Group membership comes from the owner sandbox-usage projection and shared
+workspace identity; the UI does not infer it from titles or IDs, and leaves the
+list flat when that projection is unavailable.
+
+Project and chat display names are editable independently. A project's display
+name is owner-scoped and never changes its workspace identity or its chats.
+Existing chats provide a read-only Context view of the chat identity, active
+agent/model/provider, linked project, and the current agent template's system
+prompt. Consecutive tool calls are presented as expandable execution steps
+with arguments, output, and tool state, not as model text. A compact
+composer-adjacent turn status covers response generation, sandbox start, tool
+progress, interrupted turns, and the last turn's token usage; token counts are
+not repeated inline in assistant messages.
+
 ## Session Sandbox tab
 
 Show authoritative state, task/operation, last activity, idle/sleep/lease deadlines, effective policy revision, workspace size, and last successful OSS save. Distinguish sleeping from saved and file recovery from process recovery. Show limits and measured usage without claiming a guaranteed monetary cost.
@@ -70,6 +92,15 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 ## Acceptance criteria
 
 - Users can view their own sandbox usage and edit their own allowed policy fields; administrators have no additional Sandbox, policy, or fleet controls.
+- Project-bound chats appear under Projects (including single-chat projects)
+  with Projects collapsed by default and search expanding matches; ungrouped
+  chats appear under Recents, and the chat-list divider width persists.
+- Project and chat names can be edited independently, with project names stored
+  owner-scoped; the Context view shows session, agent, project, and system-prompt
+  details without credentials.
+- Consecutive tool calls appear as grouped execution steps with arguments,
+  output, and status; turn status and token usage live in the composer-adjacent
+  status line rather than inline in messages.
 - Owner usage totals and current sandboxes come from the owner-scoped usage API without per-session workspace fan-out.
 - New sandboxes allow outbound Internet access by default; deployment configuration can disable it without adding a user or administrator policy control.
 - The first tool call that starts a sandbox shows a dedicated "Starting sandbox" animation until its tool result arrives.

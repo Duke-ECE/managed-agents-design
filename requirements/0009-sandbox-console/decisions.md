@@ -213,3 +213,118 @@ wake/restore feedback is needed.
 - [Product behavior](prd.md#product-behavior)
 - [Deployment configuration](design.md#policy-application)
 - [Delivery verification](delivery.md)
+
+## D007: Chat workspace layout, project grouping, and display names
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+The user asked for a ChatGPT-style chat list that groups conversations by
+project, then asked that every project start collapsed and that single-chat
+projects remain under Projects rather than being filtered out. The same work
+needed a less awkward project/chat row ratio, independent naming for projects
+and chats, and a resizable divider between the chat list and the conversation.
+
+Grouping was initially unstable because `/api/sessions` does not carry a
+workspace ID. The owner usage projection supplied the mapping, but reading the
+manager's workspace states serially made `/api/sandboxes/usage` take about five
+seconds; the sidebar could show a flat list until then, or forever if the
+request failed.
+
+### Decision
+
+- On chat routes the app navigation collapses to an icon rail; the open session
+  title moves to the top header. The chat-list divider supports pointer drag,
+  keyboard adjustment, and double-click reset, with its width stored per
+  browser.
+- The chat list groups project-bound chats under Projects and ungrouped chats
+  under Recents. Every project is included, including single-chat projects.
+  Projects start collapsed and toggle in place; an active search expands
+  matching groups so filters remain useful.
+- Project membership comes from the owner usage projection and is cached per
+  owner in browser storage. While loading the sidebar shows a skeleton rather
+  than briefly rendering the flat fallback; one retry is attempted. The flat
+  list is retained only when shared workspace identity or a usable mapping is
+  unavailable. `sandbox-manager` loads owned workspace state with a bounded
+  concurrent worker pool, preserving directory order and propagating errors.
+- Project display names are independent owner-scoped overrides in the
+  gateway-owned, RLS-locked `workspace_titles` table (migration
+  `20261229233500_workspace_titles.sql`), exposed by owner-scoped
+  `PATCH /api/workspaces/:id/title` with a 120-rune cap and ownership check.
+  `GET /api/workspaces` and `GET /api/sandboxes/usage` apply the override after
+  their derived fallback. Chat titles remain session-manager data; renaming a
+  project never changes its chats. Both names are editable in Chat and on the
+  Projects page.
+
+### Consequences
+
+The workspace manager remains authoritative for workspace identity; the
+gateway stores only display-name overrides. Browser clients and CLI usage
+readers see custom names through the gateway. A deployment that has not
+applied the migration keeps derived titles and project rename returns an
+unavailable response. Grouping still requires shared workspace identity;
+other deployments retain the flat chat list. Browser caches keep a stale name
+until the next successful refresh.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Workspace display-name design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)
+
+## D008: Chat execution steps, session context, and turn status
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+Each tool call/result was rendered as a separate expandable row, token counts
+were printed inside assistant messages, and interrupted turns carried another
+inline line. System prompt and config turns were deliberately hidden from chat
+content but had no viewing entry, so users could not inspect the session's
+agent, model, project, or system prompt from the chat.
+
+### Decision
+
+- Consecutive tool messages in a turn fold into one **Execution steps** group.
+  Its compact summary lists the tool names, one-line argument summaries, and
+  running/failed/succeeded/unavailable states, with a step count and failure
+  count. Expanding reveals full arguments and output for every step; the
+  detail area has a bounded height so a long tool run does not consume the
+  whole conversation view. The first-step sandbox boot presentation remains
+  unchanged.
+- Existing chats expose a read-only **Context** dialog from the composer
+  footer. It shows the chat title/ID/status, active agent, durable session
+  model, provider type and custom endpoint when present, tool whitelist,
+  linked project name/ID, created/last-active timestamps, and the current
+  agent template's system prompt. Missing templates and in-flight data show
+  explicit loading/unavailable states. Credentials are never shown: agent
+  reads omit API keys and owner transcript reads already redact config keys.
+- A composer-adjacent turn status line reports response generation, starting
+  sandbox, running tool-step count, tool progress, interrupted turns that were
+  not saved, and the last turn's input/output token summary. Inline token and
+  partial lines are removed from assistant bubbles; error details remain in
+  the message. System prompt and config turns remain hidden from transcript
+  content.
+- Transcript folding, tool-step presentation, and turn status derivation are
+  pure client helpers with unit tests, with no wire-contract change.
+
+### Consequences
+
+Token usage is visible for the latest completed turn only; earlier turns no
+longer print inline counts. The Context dialog's system prompt comes from the
+active agent template, which may differ from a historically recorded prompt
+because template edits use reference semantics on resume; the dialog labels
+it as the current template. A deleted template leaves its chat's prompt
+unavailable while the durable session identity and model still display.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Transcript and context design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)

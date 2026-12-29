@@ -1,6 +1,6 @@
 # Delivery Plan
 
-Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/policy direction are in local staging. D004 removes the administrator-only Sandbox screen; the wider policy catalog and recovery backlog remain open.
+Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/policy direction are in local staging. D004 removes the administrator-only Sandbox screen; D007/D008 record the chat workspace/project-display-name and execution-context UI delivered on feature branches; the wider policy catalog and recovery backlog remain open.
 
 ## Work by repository
 
@@ -27,7 +27,9 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P1: Verify the Sandbox page with a real non-administrator account (frontend).
 - [ ] P0: Implement Sandbox tab with status, TTL countdown, limits, loading/empty/error states, and manual refresh (frontend).
 - [ ] P0: Add confirmed release control, duplicate-action protection, cleanup-failure visibility, and chat/tool-state coordination (frontend, backend, runtime).
-- [ ] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
+- [x] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
+- [x] P1: Group project-bound chats under collapsed Projects (keeping single-chat projects), add search auto-expand, a persisted resizable chat list, independent project/chat display names, the owner-scoped project-title API/migration, and concurrent owner inventory state loads (frontend, backend, sandbox-manager).
+- [x] P1: Fold consecutive tool calls into execution steps, add the read-only session Context dialog, and consolidate turn status and token usage into a composer-adjacent strip (frontend).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
 - [ ] P1: Cover policy conflicts, task/pause races, archival failure, quota pressure, expiry/restart, and end-session cleanup with fake clocks and integration seams.
@@ -453,3 +455,61 @@ D006 changes the default provider creation policy and adds a chat start state:
   `curl -sS -m 15 -o /dev/null -w '%{http_code}' https://github.com` showed the
   "Starting sandbox" animation and then returned HTTP `200`. The test session
   was purged, and the documentation build and whitespace checks passed.
+
+### Chat workspace UI and project display names (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` delivers the chat
+  workspace layout and grouping in commits `5af9405`, `e8dd3fa`, `a0d60ac`,
+  and `9e41cd1`: icon-rail app navigation on chat routes, session title in the
+  top header, Agent/Project controls in the composer footer, flattened chat
+  styling, hidden system/config transcript turns, project grouping with
+  default-collapsed Projects and Recents, single-chat projects retained,
+  search auto-expand, cached mapping with skeleton/retry, a draggable persisted
+  chat-list divider, inline project/chat rename, and Projects-page project
+  rename.
+- `managed-agents-backend` branch `feat/project-display-names` commit `f03082f`
+  adds the RLS-locked `workspace_titles` table
+  (`20261229233500_workspace_titles.sql`), owner-scoped
+  `PATCH /api/workspaces/:id/title`, and title overrides in
+  `GET /api/workspaces` and `GET /api/sandboxes/usage` without changing chat
+  titles. The migration was applied and recorded on the local staging project;
+  service-role PostgREST writes/read succeeded, anonymous reads were denied,
+  and the migration is listed as applied in
+  `supabase_migrations.schema_migrations`.
+- `sandbox-manager` branch `perf/owned-inventory-loads` commit `4401ffc`
+  loads owned workspace state with bounded concurrent workers while preserving
+  directory order and error propagation. Local `/api/sandboxes/usage` latency
+  was about 4.8 seconds before the change and about 1.7–2.3 seconds after
+  warm-up (the first request after restart was about 4.8 seconds).
+- Verification: frontend `npm run build` and 12 Node tests at that milestone;
+  backend `go vet ./...`, `go test ./...`, and race tests for the session,
+  HTTP transport, and workspace-title packages; sandbox-manager `go vet`,
+  `go test ./...`, and race tests for sessioncube/gRPC; browser checks for
+  default collapse, toggle, single-chat projects, Recents, search auto-expand,
+  cached reload, delayed-projection skeleton without a flat flash, project and
+  chat rename, Projects-page rename propagating to Chat, width drag persistence
+  and reset, mobile no-overflow, and dark theme. Test project titles and test
+  sessions were removed. Both branches remain unmerged pending final
+  acceptance of the combined chat workspace batch.
+
+### Chat execution steps, session context, and turn status (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `60740fc`
+  adds the tested `chat-timeline` helper module, grouped expandable
+  tool-execution steps, the read-only session Context dialog, and the
+  composer-adjacent turn status strip; the old inline token and partial
+  notices are removed from assistant bubbles. No backend or proto change was
+  required.
+- Verification: `npx tsc -b`, `npm run build`, and 17 Node tests passed. Browser
+  checks used an existing 7-step transcript (collapsed preview with
+  `+4 more steps`, expansion to 7 steps and full command/output, failure and
+  success states) and a deterministic mocked SSE turn that showed
+  "Generating response…", "Starting sandbox…", running step, result, and final
+  token summary; the stop control disappeared after `done`. The Context dialog
+  was checked with loaded data (agent, model, custom endpoint, tools, project
+  name/id, system prompt, chat id) and with delayed session/agent requests
+  (loading labels instead of Unknown/Unavailable); Escape closed it. Mobile
+  dialog width fit within the 390px viewport with no horizontal overflow, dark
+  theme rendered without errors, and the console reported no errors. The
+  simulated-stream test created a temporary session and empty workspace; both
+  were removed after verification.
