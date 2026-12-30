@@ -99,3 +99,34 @@ Local verification passed: backend `make gates`, Runtime `npm test`
 storage checks at 1440px and 390px, docs build, and 8 deployment
 configuration tests plus Compose validation. The follow-up uses the
 existing database schema and protocol version. Deployment was deferred.
+
+## Explicit regeneration implementation handoff
+
+- The coordinator defined the owner-scoped endpoint, maintenance eligibility,
+  dry-run defaults, write bounds, and verification criteria in the
+  [implementation handoff](design.md#implementation-handoff).
+- DeepSeek Harness executed the CLI implementation and fixture-based
+  regression coverage in an isolated checkout of the public CLI repository.
+  Harness session: `session-55c75a3b-082f-4c36-a5fe-8c3854b07f93`.
+- The coordinator verified the gateway's list response contract, simplified
+  pagination to `sessions` and `has_more`, checked session identity on
+  re-read, and brought the reviewed files into the local CLI checkout.
+- Post-review verification passed: CLI `go build ./...`, `go vet ./...`,
+  `go test ./...`, and `git diff --check`. The suite uses local HTTP
+  fixtures. The existing staging owner's stored-title updates remain pending.
+  The changes are local and no production deployment was performed.
+
+### Empty sidebar title regression
+
+The authenticated session-list response can contain an empty title string.
+The chat header fell back to an inferred title, while the sidebar kept the
+empty string. Both surfaces now resolve the stored title, inferred title,
+and session label in the same order.
+
+The updated web and gateway images ran in the existing local Compose stack.
+A Chromium run on `127.0.0.1:5173` signed in as a temporary staging owner and
+loaded a synthetic chat with an empty durable title. The browser confirmed the
+inferred title in both places, used the row menu to regenerate it with the
+configured DeepSeek provider, and verified the durable title through the
+owner API and again after reload. The temporary account and chat were deleted.
+Existing chats were untouched.

@@ -19,9 +19,10 @@ API key, backend resolution for new and resumed sessions, runtime `title_llm`
 handling, and the additive `runtime.v1.CreateSessionRequest.title_llm`
 contract in protos `v0.16.0`.
 
-Excluded: deterministic title fallback, user-rename pinning, retitling or
-title refresh, project naming, a general UI for the platform chat provider,
-and changing the chat model's existing behavior. When configured, the title
+The original automatic-title delivery excluded deterministic fallback,
+user-rename pinning, project naming, and general platform chat provider
+management. Explicit title regeneration is a follow-up tracked in the
+implementation handoff below. When configured, the title
 provider is used for every automatic chat title, including chats with their own
 model; whether to restrict it to platform-LLM members remains a product
 question recorded in the design.
@@ -29,6 +30,7 @@ question recorded in the design.
 ## Documents
 
 - [Design](design.md)
+- [Explicit regeneration implementation handoff](design.md#implementation-handoff)
 - [Delivery](delivery.md)
 - [Decisions](decisions.md)
 
