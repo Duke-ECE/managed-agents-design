@@ -655,3 +655,16 @@ unit tests missed two bugs that made compaction unable to publish, and one live
 run found both. The unit tests were not wrong, but they injected the publisher and
 hand-built the context shape, so they could not see either defect. Any future work
 here should extend the live runs before it extends the unit suite.
+
+### Compatibility coverage for the current Chat API
+
+The existing Chat path sends `done` after session-manager acknowledges the
+transcript append. An ambiguous write reports an error and drops the live
+session so the next request reads durable history again. The gateway forwards
+the streamed error after partial text. Request identity and safe retry are
+tracked in the durable session design above.
+
+The deployment repository's `make verify` drives the same SSE fixture through
+Web, SDK, and CLI. It runs the gateway, runtime, session-manager, and sandbox
+suites using loopback fixtures. `make verify-browser` exercises sending and
+reloading a chat at desktop and phone widths in the frontend preview.
