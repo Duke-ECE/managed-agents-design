@@ -33,7 +33,7 @@ rows must stay inactive so they never join the chat default selection.
 
 ## D002: Separate title model from the chat model
 
-Status: Accepted
+Status: Superseded by [D004](#d004-resolve-title-credentials-at-request-time)
 
 Date: 2026-12-30
 
@@ -63,7 +63,7 @@ session model at request time; the existing title failure/retry path applies.
 
 ## D003: Write-only admin key, explicit removal, no seed copy
 
-Status: Accepted
+Status: Superseded by [D004](#d004-resolve-title-credentials-at-request-time)
 
 Date: 2026-12-30
 
@@ -90,3 +90,19 @@ choice favors explicit configuration.
 ### Related work
 
 - [Design](design.md)
+
+## D004: Resolve title credentials at request time
+
+Status: Accepted
+
+A live session takes no snapshot of the title provider. Before every title
+attempt, the runtime reads the current provider from a private gateway endpoint
+using a dedicated service token. An absent or unavailable provider falls back
+to the session model. The legacy proto field stays wire compatible and is
+ignored by the runtime. A request already in flight can complete.
+
+The admin endpoints keep the credential write-only. A changed HTTPS Base URL
+requires an explicit key. A model-only update keeps the current key with a
+conditional database write and reports a conflict if the target changed.
+Local previews store only credential presence, including when upgrading
+browser data from an earlier preview.

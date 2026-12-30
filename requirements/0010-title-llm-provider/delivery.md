@@ -80,3 +80,22 @@ pinning, automatic retitling/refresh, project naming, and a general UI for
 the platform chat provider. The title provider is currently applied to all
 automatic titles when configured; restricting it to platform-LLM members
 remains a product decision.
+
+## Credential and removal follow-up
+
+- Backend `6701192` exposes the uncached, service-authenticated lookup,
+  rejects URL changes without a key, and leaves the key out of model-only
+  writes. The conditional write detects simultaneous removal or URL changes.
+- Runtime `6276db9` looks up the provider on each title attempt. The
+  regression suite covers removal before the first title and before a retry.
+- Frontend `5f928f9` requires a key after a URL change and removes raw
+  credentials from preview storage, including older preview data.
+- Docs `b01be20` and Compose `7d5c695` describe and wire the dedicated
+  lookup credential. The lookup remains optional and requires matching
+  gateway and runtime builds.
+
+Local verification passed: backend `make gates`, Runtime `npm test`
+(102 tests), frontend `npm test` and `npm run build`, Chromium form and
+storage checks at 1440px and 390px, docs build, and 8 deployment
+configuration tests plus Compose validation. The follow-up uses the
+existing database schema and protocol version. Deployment was deferred.
