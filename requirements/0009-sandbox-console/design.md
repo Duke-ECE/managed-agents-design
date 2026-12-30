@@ -89,6 +89,9 @@ is compared with the last recorded digest so unchanged instructions are not
 re-written to the transcript. File read errors are reported as context state
 rather than silently fabricating instructions. The Context view reads the
 persisted instruction record and reports when no file was recorded.
+The Context dialog uses a wider desktop panel with vertical-only scrolling:
+long instruction and tool-definition content wraps or truncates rather than
+producing a horizontal scrollbar.
 `sandbox-manager` reads owned workspace state with a bounded concurrent worker
 pool while preserving directory order and error propagation so grouping and
 usage remain usable for owners with many workspaces.

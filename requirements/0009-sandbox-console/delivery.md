@@ -655,3 +655,16 @@ D006 changes the default provider creation policy and adds a chat start state:
   permanently, focus enters the menu, outside click and Escape close it, Escape
   returns focus to the trigger, and delete opens the cancelable confirmation
   without deleting the chat.
+
+### Wider Context dialog without horizontal scroll (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `906c967`:
+  the Context dialog uses `sm:max-w-4xl` and a 90vh cap with a
+  `minmax(0,1fr)` dialog grid column and `min-w-0` content. Long instruction
+  and tool-definition values wrap or truncate inside the dialog; only vertical
+  scrolling remains.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was
+  rebuilt and the stack recreated healthy. On the local staging session the
+  dialog measured 896 px wide (up from 672 px), its horizontal scroll width
+  matched its client width, the expanded-details state showed only vertical
+  scrolling, and the 390 px mobile viewport had no page overflow.
