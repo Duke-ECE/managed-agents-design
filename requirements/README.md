@@ -12,6 +12,7 @@ and delivery record. A requirement can span any number of code repositories.
 | 0008 | [Alibaba Cloud sandbox adapter](0008-aliyun-sandbox/README.md) | Implementing |
 | 0009 | [PolyAgent sandbox console](0009-sandbox-console/README.md) | Implementing |
 | 0010 | [Platform title-generation LLM provider](0010-title-llm-provider/README.md) | Completed |
+| 0011 | [Upload files and folders into a project](0011-workspace-file-uploads/README.md) | Implementing |
 
 To start a requirement, copy the complete root-level [template/](../template/README.md)
 directory to `requirements/NNNN-descriptive-slug/`, fill in the documents, and add an index row.
