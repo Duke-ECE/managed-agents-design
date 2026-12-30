@@ -699,3 +699,12 @@ D006 changes the default provider creation policy and adds a chat start state:
 - Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
   and the stack recreated healthy. Browser measurement reported 12px font size
   and 36px height for both the project row and chat row.
+
+### Shorter chat rows (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `d74c22d`:
+  chat rows and their inline rename field use a 32px height while project rows
+  remain 36px. Ended chat badges stay inline, so ended chat rows are also 32px.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser measurement reported 36px for the
+  project row and 32px for active and ended chat rows.
