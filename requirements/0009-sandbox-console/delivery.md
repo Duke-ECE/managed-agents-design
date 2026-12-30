@@ -679,3 +679,14 @@ D006 changes the default provider creation policy and adds a chat start state:
   and the stack recreated healthy. Browser measurement on the local staging
   session reported 36 px for the project toggle, session row, session button,
   and ended-session button.
+
+### Composer focus outline (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `f4f65c7`:
+  the chat message textarea opts out of the global `:focus-visible` outline
+  because its surrounding composer card already shows the focus border.
+  Other inputs keep their keyboard focus ring.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser check confirmed the textarea outline
+  is `none` while focused and while typing, the composer card keeps its accent
+  border, and a regular search input still shows its focus outline.
