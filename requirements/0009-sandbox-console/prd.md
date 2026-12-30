@@ -26,9 +26,11 @@ Existing chats provide a read-only Context view of the chat identity, active
 agent/model/provider, linked project, the session's recorded system prompt and
 frozen model configuration, and any recorded workspace instruction context.
 The current agent template's prompt is a clearly labeled fallback when no
-prompt was recorded. PolyAgent does not currently inject workspace instruction
-files such as AGENTS.md into a session; the Context view states that no such
-instructions are recorded rather than implying they were injected.
+prompt was recorded. When the sandbox workspace has a root `AGENTS.md`, the
+runtime injects it into the model request and records it as session context.
+When none is present or the workspace is unavailable, the Context view states
+that no workspace instruction file was recorded rather than implying one was
+injected.
 Consecutive tool calls are presented as expandable execution steps with two
 disclosure levels (the group lists the steps; each step expands to arguments
 and output), summarized by ranked tool categories such as "Ran 2 commands and
@@ -40,7 +42,9 @@ turn with its completion duration, tool steps, and token usage. The composer
 remains available and sending from Trajectory returns to Chat. A compact
 composer-adjacent turn status covers response generation, sandbox start, tool
 progress, interrupted turns, and the last turn's token usage; token counts are
-not repeated inline in assistant messages.
+not repeated inline in assistant messages. The Context view also lists the
+model-facing tool definitions (names, descriptions, and parameter schemas), not
+only the agent template's tool whitelist.
 
 ## Session Sandbox tab
 

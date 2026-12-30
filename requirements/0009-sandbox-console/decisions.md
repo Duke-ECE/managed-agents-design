@@ -397,10 +397,10 @@ similar records) to be visible.
   returns to Chat, and the chat panel stays mounted while hidden; returning to
   Chat follows the latest turn. The live chat and the trajectory use the same
   timing helpers so their numbers agree.
-- No wire-contract or database migration is added. PolyAgent does not yet
-  inject workspace instruction files such as AGENTS.md; this decision displays
-  what the runtime actually records and leaves that injection as a separate
-  follow-up rather than presenting template text as if it had been injected.
+- No wire-contract or database migration is added. At D009 PolyAgent did not
+  yet inject workspace instruction files such as AGENTS.md; this decision
+  displayed what the runtime actually recorded and left that injection to
+  D010 rather than presenting template text as if it had been injected.
 
 ### Consequences
 
@@ -410,9 +410,71 @@ console starts its turn clock when the Chat request begins (after any session
 creation), matching the runtime's recorded start. The Trajectory view is a
 read-only rendering of the durable transcript and does not include an
 in-flight turn; the active view is a browser URL state, not durable session
-data. Workspace instruction files are still absent from the runtime, so the
-Context view reports none recorded; only real runtime injection can make them
-appear.
+data. Workspace instruction files were still absent from the runtime at D009;
+D010 adds the injection.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Transcript and context design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)
+
+## D010: Inject workspace instructions and show real tool definitions
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+D009 made the Context dialog truthful: it showed the system prompt and model
+configuration actually recorded in a session and stated that no workspace
+instruction files such as AGENTS.md were recorded. Users asked for the context
+actually injected into a session to be visible, including workspace
+instructions, rather than a disclaimer. The tool value was also only the
+template's whitelist (or "All built-in tools"), not the tool definitions the
+model receives.
+
+### Decision
+
+- agent-runtime reads the sandbox workspace's root `/workspace/AGENTS.md` (the
+  relative path `AGENTS.md`) and injects its content into the model request as
+  a delimited instructions block, outside the agent template's system prompt.
+  The read is performed inside the same workspace task lease that owns the
+  chat turn, through the managed `ExecuteWorkspaceTool(read)` RPC; the first
+  turn may therefore wake the workspace to make this read. A deployment
+  without a workspace read capability does not attempt the read and records no
+  instruction context, so the Context view still reports that none was
+  recorded.
+- The instruction read is bounded (UTF-8 byte cap with explicit truncation)
+  and re-probed at the start of each turn after the workspace has run so edits
+  made by tools take effect; a content digest comparison keeps unchanged
+  instructions out of the transcript. Read failures are reported as context
+  state (missing, unavailable, truncated) and never fabricate instructions or
+  fail the chat turn. The injected block is escaped so file content cannot
+  close its marker.
+- The runtime records the injected instruction state in the turn's transcript
+  as a `role: "instructions"` content record, including path, content, digest,
+  status, and byte limit, so the Context dialog can show the actual
+  instruction block and its source. Unchanged content is not re-recorded.
+- The Context dialog continues to show the recorded system prompt and model
+  configuration, and now shows the workspace instruction block when one was
+  recorded. It shows an explicit "no workspace instruction file recorded"
+  state only when the runtime recorded none or the workspace was unavailable.
+- The Context dialog also shows the model-facing tool definitions actually
+  available to the session: name, description, and parameter schema where
+  available, not just the agent template's tool name whitelist.
+
+### Consequences
+
+The first turn after a workspace is released can incur sandbox allocation /
+resume latency before the model request, because instruction loading uses the
+same lease that eventually runs tools. A workspace without `AGENTS.md` pays
+one bounded read probe per turn and records a missing state rather than
+implying instructions were injected. Large files are capped and visibly
+marked truncated. Existing transcripts without instruction records remain
+valid; the Context dialog's explicit none-recorded state applies, and
+otherwise the D009 layout still applies.
 
 ### Related work
 

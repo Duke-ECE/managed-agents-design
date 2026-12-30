@@ -32,7 +32,8 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P1: Fold consecutive tool calls into execution steps, add the read-only session Context dialog, and consolidate turn status and token usage into a composer-adjacent strip (frontend).
 - [x] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration; add the read-only Trajectory view as Chat/Trajectory session-header tabs and dynamic tool-category summaries (agent-runtime, session-manager, frontend).
 - [x] P2: Show the system prompt, model configuration, and other context actually recorded in the session transcript from the Context dialog, with the template prompt clearly marked as a fallback (frontend).
-- [ ] P2: Inject workspace instruction files (for example AGENTS.md) into the runtime and record them as inspectable session context (agent-runtime, design record).
+- [x] P2: Inject workspace instruction files (for example AGENTS.md) into the runtime from the sandbox workspace, re-probe them per turn within the turn lease, and record them as inspectable session context (agent-runtime, frontend, sandbox-manager).
+- [x] P2: Show the model's actual tool definitions (names, descriptions, parameter schemas) in the Context view instead of only the agent template's whitelist (agent-runtime, frontend).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
 - [ ] P1: Cover policy conflicts, task/pause races, archival failure, quota pressure, expiry/restart, and end-session cleanup with fake clocks and integration seams.
@@ -540,12 +541,13 @@ D006 changes the default provider creation policy and adds a chat start state:
   and adds the read-only Trajectory view (initially opened from the composer
   footer). Durations are shown only when two distinct valid timestamps bracket
   the interval.
-- Recorded context is limited to what the runtime actually writes: the system
-  prompt (when it changes), the frozen model configuration, and any
-  forward-compatible context/instruction role. The runtime does not yet inject
-  workspace instruction files such as AGENTS.md, and the Context dialog states
-  that none are recorded; no template text is presented as injected
-  instructions. The config record's API key is never displayed.
+- At D009, recorded context was limited to what the runtime actually wrote:
+  the system prompt (when it changes), the frozen model configuration, and any
+  forward-compatible context/instruction role. The runtime did not yet inject
+  workspace instruction files such as AGENTS.md, and the Context dialog stated
+  that none were recorded; no template text was presented as injected
+  instructions. The config record's API key is never displayed. D010 adds the
+  actual injection and tool-definition records.
 - Verification: agent-runtime `npm run build` and 83 Node tests passed;
   session-manager `go test ./...` passed with its fake PostgREST preserving
   explicit timestamps and exercising the default fallback; frontend
@@ -585,3 +587,43 @@ D006 changes the default provider creation policy and adds a chat start state:
   with focus retention, sending from Trajectory returning to Chat, the
   mocked turn finishing without durable writes, and no horizontal overflow at
   390px.
+
+### Workspace instruction injection and tool definitions (2026-12-29)
+
+- `agent-runtime` branch `feat/chat-trajectory` commit `36a5e3d` adds workspace
+  instruction loading and model-facing tool-definition records. Each turn, inside the
+  managed workspace task lease and before the model prompt, the runtime reads
+  the root `/workspace/AGENTS.md` (first turn may wake the workspace), bounds it
+  to 64 KiB with UTF-8-safe truncation, and injects the content as an escaped
+  `<workspace_instructions>` section of the request's system prompt without
+  modifying the durable conversation messages. The state is recorded as a
+  `role: "instructions"` transcript record when content/status changes; the
+  actual tool declarations are recorded as `role: "tools"` when they change.
+  Deployments without workspace read capability do not attempt a read.
+- `sandbox-manager` branch `perf/owned-inventory-loads` commit `e035a35`
+  extends the turn-lease tool path with a read-only execution path: a `read`
+  error no longer sets `TaskLeaseUncertain`, so a missing
+  `AGENTS.md` cannot fence the remaining tool calls in the same turn. The
+  Alibaba provider maps its file-not-found error to `ErrNotFound`, so missing
+  files are reported as `missing` rather than generic `unavailable`.
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `d6ae8ef`
+  parses the `instructions` and `tools` records. The Context dialog now shows the
+  recorded workspace instruction block with its status (Injected, Injected
+  (truncated), Not found, Workspace read unavailable, Empty file) and the
+  model-facing tool definitions with descriptions and parameter JSON Schema.
+- Verification: agent-runtime `npm run build` and 92 Node tests passed
+  (including instruction normalization/escaping/truncation/missing states,
+  leased read behavior, request injection, change re-recording, missing
+  instruction not fencing the turn, and hydration marker reuse);
+  sandbox-manager `go test ./...` passed including a new missing-read lease
+  test and file-not-found mapping test; frontend `npx tsc -b` and 29 Node tests
+  passed. The sandbox-manager, agent-runtime, and web images were rebuilt and
+  the stack recreated healthy.
+- Real local-staging browser verification: a fresh session recorded
+  `instructions` as `missing`; using the bash tool to write a rule into
+  `/workspace/AGENTS.md` and asking the next turn to recall it returned the
+  rule word `ZEBRA_42`, and the transcript recorded the file as `included`.
+  The Context dialog showed `AGENTS.md — Not found` then
+  `AGENTS.md — Injected`, listed the four tool definitions, and expanded the
+  `bash` definition to show the `command`/`timeout` parameter schema. The
+  temporary session, bindings, workspace and state rows were removed.

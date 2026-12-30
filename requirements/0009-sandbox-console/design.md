@@ -75,10 +75,16 @@ their execution-start and completion times. session-manager preserves valid
 caller timestamps and keeps its column default when a caller omits or
 malforms one. The web console only shows durations when two distinct valid
 timestamps bracket the interval, so older transcripts without timing remain
-readable without a fabricated duration. The runtime does not currently inject
-workspace instruction files such as AGENTS.md; the Context view reads a
-forward-compatible transcript role for such context and explicitly reports
-when none is recorded.
+readable without a fabricated duration. The runtime injects the sandbox
+workspace's root `AGENTS.md` into each model request as an escaped
+instructions block under a marker, using the same workspace task lease that
+owns the turn; the first turn may therefore wake the workspace to read the
+file. The instruction block is bounded in size and re-probed at the start of each
+turn after the workspace has run, so edits made by tools take effect; content
+is compared with the last recorded digest so unchanged instructions are not
+re-written to the transcript. File read errors are reported as context state
+rather than silently fabricating instructions. The Context view reads the
+persisted instruction record and reports when no file was recorded.
 `sandbox-manager` reads owned workspace state with a bounded concurrent worker
 pool while preserving directory order and error propagation so grouping and
 usage remain usable for owners with many workspaces.
