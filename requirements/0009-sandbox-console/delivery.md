@@ -690,3 +690,12 @@ D006 changes the default provider creation policy and adds a chat start state:
   and the stack recreated healthy. Browser check confirmed the textarea outline
   is `none` while focused and while typing, the composer card keeps its accent
   border, and a regular search input still shows its focus outline.
+
+### Matching session and project title sizes (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `bd622c9`:
+  chat row titles use 12px to match project row titles; both rows remain 36px
+  high.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser measurement reported 12px font size
+  and 36px height for both the project row and chat row.
