@@ -26,29 +26,28 @@ Chat rows hide their relative activity time until hovered, and each project row
 offers starting a new chat in that project with the project preselected. A chat
 row keeps rename on hover and puts end/delete behind a three-dot menu; delete
 still requires confirmation.
-Existing chats provide a read-only Context view of the chat identity, active
-agent/model/provider, linked project, the session's recorded system prompt and
-frozen model configuration, and any recorded workspace instruction context.
-The current agent template's prompt is a clearly labeled fallback when no
-prompt was recorded. When the sandbox workspace has a root `AGENTS.md`, the
-runtime injects it into the model request and records it as session context.
-When none is present or the workspace is unavailable, the Context view states
-that no workspace instruction file was recorded rather than implying one was
-injected.
+Each completed turn shows a "Completed in …" process disclosure in Chat; the
+latest turn opens expanded. Expanding it shows the context actually injected
+for that turn: the recorded system prompt, frozen model configuration (API
+keys are never shown), workspace instruction state and content, model-facing
+tool definitions (names, descriptions, parameter schemas), and other recorded
+context. Only recorded context is shown; there is no template-prompt fallback.
+When the sandbox workspace has a root `AGENTS.md` the process shows its content
+or recorded state (Injected, Injected (truncated), Not found, Workspace read
+unavailable, Empty file) rather than implying an absent file was injected.
 Consecutive tool calls are presented as expandable execution steps with two
 disclosure levels (the group lists the steps; each step expands to arguments
 and output), summarized by ranked tool categories such as "Ran 2 commands and
-updated 1 file", and tool state is distinct from model text. A completed turn
-shows its measured elapsed time as "Completed in …", and each tool step shows
-its measured call-to-result time. Existing sessions show Chat and Trajectory
-tabs in the session header; the read-only Trajectory view lists every recorded
-turn with its completion duration, tool steps, and token usage. The composer
-remains available and sending from Trajectory returns to Chat. A compact
-composer-adjacent turn status covers response generation, sandbox start, tool
-progress, interrupted turns, and the last turn's token usage; token counts are
-not repeated inline in assistant messages. The Context view also lists the
-model-facing tool definitions (names, descriptions, and parameter schemas), not
-only the agent template's tool whitelist.
+updated 1 file", and tool state is distinct from model text. The completed
+turn's process header shows the measured "Completed in …" duration; each tool
+step shows its measured call-to-result time. Existing sessions show Chat and
+Trajectory tabs in the session header; the read-only Trajectory view lists
+every recorded turn with its injected context, completion duration, tool
+steps, and token usage. The composer remains available and sending from
+Trajectory returns to Chat. A compact composer-adjacent turn status covers
+response generation, sandbox start, tool progress, interrupted turns, and the
+last turn's token usage; token counts are not repeated inline in assistant
+messages.
 
 ## Session Sandbox tab
 
@@ -116,8 +115,9 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
   with Projects collapsed by default and search expanding matches; ungrouped
   chats appear under Recents, and the chat-list divider width persists.
 - Project and chat names can be edited independently, with project names stored
-  owner-scoped; the Context view shows session, agent, project, and system-prompt
-  details without credentials.
+  owner-scoped; each completed turn's process and Trajectory show the recorded
+  system prompt, model config, workspace instruction state, and tool
+  definitions without credentials, with no separate Context dialog.
 - Consecutive tool calls appear as a two-level Execution steps group whose
   outer control lists the steps and whose rows expand independently to
   arguments and output with status; turn status and token usage live in the

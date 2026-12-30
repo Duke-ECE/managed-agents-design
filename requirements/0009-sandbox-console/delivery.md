@@ -33,6 +33,7 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration; add the read-only Trajectory view as Chat/Trajectory session-header tabs and dynamic tool-category summaries (agent-runtime, session-manager, frontend).
 - [x] P2: Show the system prompt, model configuration, and other context actually recorded in the session transcript from the Context dialog, with the template prompt clearly marked as a fallback (frontend).
 - [x] P2: Inject workspace instruction files (for example AGENTS.md) into the runtime from the sandbox workspace, re-probe them per turn within the turn lease, and record them as inspectable session context (agent-runtime, frontend, sandbox-manager).
+- [x] P2: Show per-turn injected context in the Chat turn process and Trajectory, and remove the standalone Session context dialog (frontend).
 - [x] P2: Show the model's actual tool definitions (names, descriptions, parameter schemas) in the Context view instead of only the agent template's whitelist (agent-runtime, frontend).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
@@ -720,3 +721,33 @@ D006 changes the default provider creation policy and adds a chat start state:
   in Trajectory and confirmed the URL kept `?view=trajectory`, the Trajectory
   tab stayed selected, the chat panel stayed hidden, and the new session's
   recorded turns loaded; switching in Chat mode opened the target chat.
+
+### Per-turn injected context in Chat and Trajectory (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `87ad019`
+  replaces the Session context dialog with per-turn injected context. A
+  completed turn exposes `Completed in …` as a collapse toggle; the latest turn
+  starts expanded and lists `Context injection` rows for the recorded system
+  prompt, workspace instruction status/content, model-facing tool definitions
+  with parameter schemas, model config, and other context. Trajectory shows the
+  same per-turn disclosure. The Context button and dialog are removed; agent
+  and project metadata remain in the composer chips. No proto or backend
+  change was required.
+- Per-turn context is derived from transcript context records. Live turns
+  attach the persisted snapshot after `done` (short retry for the fire-and-forget
+  AppendTurn); a truncated transcript window triggers one full transcript read
+  so contexts can be backfilled without changing the loaded message window.
+  Tool execution groups no longer carry the completed duration; legacy groups
+  without measurable duration keep the `Completed` fallback.
+- Tests: frontend `npx tsc -b` and 32 Node tests passed, covering cumulative
+  turn-context snapshots, instruction state replacement, config-key exclusion,
+  `mergeInjectedContext`, context attachment to user messages, per-turn
+  durations, and trajectory context. The web image was rebuilt and the stack
+  recreated healthy.
+- Browser verification on the local staging session: the Context chip is gone;
+  the latest completed turn opens its process with System prompt, `AGENTS.md`,
+  Tool definitions, and Model config; collapse/expand works; the same data
+  persists after reload; Trajectory shows a Context injection disclosure each
+  turn. A newly started session displays the injected context after its first
+  simple message without reload. The temporary session, bindings, workspace,
+  and state rows were removed.

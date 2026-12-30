@@ -481,3 +481,63 @@ otherwise the D009 layout still applies.
 - [Chat workspace requirements](prd.md#chat-workspace-presentation)
 - [Transcript and context design](design.md#problem-and-goals)
 - [Delivery verification](delivery.md)
+
+## D011: Per-turn injected context in Chat and Trajectory
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+D008-D010 exposed the recorded context in a separate read-only **Session
+context** dialog while the chat only showed the answer and `Completed in …`.
+The user compared this with the harness trace, where `Completed in …` opens a
+process with context injection rows, and asked why the separate dialog was
+needed. The chat is the place where users expect to see what was injected.
+
+### Decision
+
+- Remove the **Context** button and the Session context dialog. Agent and
+  project metadata remain in the composer chips; the frozen model
+  configuration is included in the per-turn injected context.
+- Build cumulative injected-context snapshots from transcript context records
+  (system, model config, tools, instructions/context) and attach each snapshot
+  to its user turn. The snapshot includes the workspace instruction status and
+  content, model-facing tool definitions with descriptions and parameter
+  schema, and any other recorded context. The config API key is never exposed.
+- Chat shows a `Completed in …` process disclosure for each completed turn; the
+  latest turn opens expanded by default and older turns start collapsed.
+  Expanding shows a **Context injection** section with rows for the system
+  prompt, workspace instruction state/content, tool definitions, model
+  configuration, and additional context. Turns with no measurable duration but
+  recorded context use a `Turn process` header; turns with no recorded context
+  show an explicit none-recorded message. Only recorded context is shown; the
+  template prompt is no longer used as a fallback.
+- Consecutive tool calls remain a separate Execution steps group; turn
+  completion duration moves to the turn process header. Legacy tool groups
+  without measurable duration keep the old `Completed` fallback when all steps
+  succeeded.
+- The read-only Trajectory view shows the same injected-context disclosure for
+  each recorded turn.
+- Live turns attach the persisted context after `done` with a short transcript
+  retry (AppendTurn is fire-and-forget). When a transcript window omitted the
+  context records at the session head, one full transcript read backfills
+  per-turn contexts without changing the loaded message window.
+
+### Consequences
+
+The full injected context is now visible where the turn is read; the dialog
+and its metadata-only rows are gone, so chat ID, project ID, created and last
+active timestamps are no longer displayed in the chat. Users can still see the
+agent and project in the composer chips and the model/endpoint in the model
+config row. Opening a long session may trigger one extra full transcript read
+for context backfill while the message window stays paged. Reasoning/Think and
+streamed context-injection events remain unimplemented; no fabricated analysis
+rows are shown.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Transcript and context design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)

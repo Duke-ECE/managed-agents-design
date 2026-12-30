@@ -50,29 +50,33 @@ new-chat action that preselects that project. A chat row's hover actions keep
 rename visible and put end/delete in a three-dot menu with outside-click and
 Escape dismissal, returning focus to the trigger.
 
-Existing chats show the same context through a read-only dialog: chat
-identity, active agent, durable session model, provider/tools, linked project,
-the system prompt and model configuration actually recorded in the session
-transcript, and any recorded workspace instruction context. The dialog falls
-back to the current agent template's prompt when no prompt was recorded and
-labels that fallback. Consecutive tool calls fold into an Execution steps group
-with two disclosure levels: the outer control reveals the step rows, which list
-tool names, argument summaries, and state, and each row expands independently
-for full arguments (including written file content) and output. Its header
-summarizes ranked tool categories, and a fully successful group is labeled
-Completed in the measured turn duration. Each tool row shows its measured
-call-to-result time. Existing sessions show Chat and Trajectory tabs in the
-session header; the active view is encoded in the URL (`?view=trajectory`,
-default Chat) so refresh and shared links preserve it. The read-only Trajectory
-tab lists the recorded turns with their completion duration, tool steps, and
-token usage, re-fetches on activation, and exposes a Refresh action for a newly
-saved turn. The composer remains available, sending from Trajectory returns to
-Chat, and the chat panel stays mounted while hidden; returning to Chat follows
-the latest turn. Selecting another chat from the sidebar while Trajectory is
-active opens that chat's Trajectory view as well. A composer-adjacent turn status carries generation, sandbox
-start, tool progress, interruption, and the last turn's token summary;
-assistant bubbles no longer carry token lines. The transcript still hides
-system and config turns from chat content.
+Each completed turn shows a `Completed in …` process disclosure above its tool
+steps and answer; the latest turn opens expanded by default. Expanding it lists
+the cumulative context injected for that turn: recorded system prompt, frozen
+model configuration (API key never shown), workspace instruction state and
+content, model-facing tool definitions with parameter schema, and other
+recorded context. Only recorded context is shown; there is no template-prompt
+fallback. Consecutive tool calls fold into an Execution steps group with two
+disclosure levels: the outer control reveals the step rows, which list tool
+names, argument summaries, and state, and each row expands independently for
+full arguments (including written file content) and output. Its header
+summarizes ranked tool categories, and each tool row shows its measured
+call-to-result time. Completed duration appears on the turn process header when
+measurable; legacy turns without measurable duration keep a `Completed` fallback
+on an all-successful tool group. Existing sessions show Chat and Trajectory
+tabs in the session header; the active view is encoded in the URL
+(`?view=trajectory`, default Chat) so refresh and shared links preserve it. The
+read-only Trajectory tab lists every recorded turn with its injected context,
+completion duration, tool steps, and token usage, re-fetches on activation, and
+exposes a Refresh action for a newly saved turn. The composer remains available,
+sending from Trajectory returns to Chat, and the chat panel stays mounted while
+hidden; returning to Chat follows the latest turn. Selecting another chat from
+the sidebar while Trajectory is active opens that chat's Trajectory view as
+well. A composer-adjacent turn status carries generation, sandbox start, tool
+progress, interruption, and the last turn's token summary; assistant bubbles no
+longer carry token lines. The transcript still hides system and config turns
+from chat message text; their injected context is surfaced in the turn process
+and Trajectory instead.
 
 agent-runtime stamps each turn's system, config, and user records with the
 request start and its assistant record with completion; tool records carry
@@ -88,11 +92,15 @@ file. The instruction block is bounded in size and re-probed at the start of eac
 turn after the workspace has run, so edits made by tools take effect; content
 is compared with the last recorded digest so unchanged instructions are not
 re-written to the transcript. File read errors are reported as context state
-rather than silently fabricating instructions. The Context view reads the
-persisted instruction record and reports when no file was recorded.
-The Context dialog uses a wider desktop panel with vertical-only scrolling:
-long instruction and tool-definition content wraps or truncates rather than
-producing a horizontal scrollbar.
+rather than silently fabricating instructions. The turn process and Trajectory
+read the persisted instruction record and show its state.
+Per-turn context is derived from transcript context records. A live completed
+turn fetches the latest transcript briefly (retrying while the fire-and-log
+AppendTurn is in flight) and attaches the snapshot to its user message; a
+truncated transcript window backfills per-turn contexts from one full read
+without changing the message window. A turn without recorded context shows no
+injected-context rows. Reasoning/Think events are not yet recorded and are not
+fabricated.
 `sandbox-manager` reads owned workspace state with a bounded concurrent worker
 pool while preserving directory order and error propagation so grouping and
 usage remain usable for owners with many workspaces.
