@@ -68,7 +68,8 @@ tab lists the recorded turns with their completion duration, tool steps, and
 token usage, re-fetches on activation, and exposes a Refresh action for a newly
 saved turn. The composer remains available, sending from Trajectory returns to
 Chat, and the chat panel stays mounted while hidden; returning to Chat follows
-the latest turn. A composer-adjacent turn status carries generation, sandbox
+the latest turn. Selecting another chat from the sidebar while Trajectory is
+active opens that chat's Trajectory view as well. A composer-adjacent turn status carries generation, sandbox
 start, tool progress, interruption, and the last turn's token summary;
 assistant bubbles no longer carry token lines. The transcript still hides
 system and config turns from chat content.

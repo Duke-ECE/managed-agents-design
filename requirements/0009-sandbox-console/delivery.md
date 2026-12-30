@@ -708,3 +708,15 @@ D006 changes the default provider creation policy and adds a chat start state:
 - Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
   and the stack recreated healthy. Browser measurement reported 36px for the
   project row and 32px for active and ended chat rows.
+
+### Trajectory preserved when switching chats (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `6e27d69`:
+  selecting a chat from the sidebar while the Trajectory view is active carries
+  `?view=trajectory` to the new session URL, so the new session opens in
+  Trajectory rather than Chat. Chat-mode selection remains unchanged.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser checks switched between two chats
+  in Trajectory and confirmed the URL kept `?view=trajectory`, the Trajectory
+  tab stayed selected, the chat panel stayed hidden, and the new session's
+  recorded turns loaded; switching in Chat mode opened the target chat.
