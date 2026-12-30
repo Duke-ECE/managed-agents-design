@@ -94,7 +94,9 @@ well. A composer-adjacent turn status carries generation, sandbox start, tool
 progress, interruption, and the last turn's token summary; assistant bubbles no
 longer carry token lines. The transcript still hides system and config turns
 from chat message text; their injected context is surfaced in the turn process
-and Trajectory instead.
+and Trajectory instead. Within each Trajectory turn, the user prompt is labeled
+**You** and right-aligned in the same accent bubble used by Chat, while the
+assistant reply is labeled **Assistant** and left-aligned in a neutral bubble.
 
 agent-runtime stamps each turn's system, config, and user records with the
 request start and its assistant record with completion; tool records carry

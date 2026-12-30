@@ -837,3 +837,15 @@ D006 changes the default provider creation policy and adds a chat start state:
   destroyed, the stack started healthy, and the three temporary sessions,
   their workspace bindings/workspaces/states, and their provider sandboxes
   created for this verification were removed.
+
+### Trajectory role labels (2026-12-30)
+
+- Follow-up on `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit
+  `3e9740e`: the read-only Trajectory view now labels each user prompt
+  **You** and each assistant reply **Assistant**. Prompts use the same
+  right-aligned accent bubble as Chat; replies use a left-aligned neutral
+  bubble, so the two roles are clear even in a turn with no tool steps.
+- Verification: `npx tsc -b` and 39 Node tests passed; the web image was
+  rebuilt and the stack stayed healthy. Browser checks at 1440 px and 390 px
+  found the labels in every recorded turn, no horizontal overflow, and no
+  console errors. No temporary sessions or workspace rows were created.

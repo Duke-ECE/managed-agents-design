@@ -53,7 +53,10 @@ turn's process header shows the measured "Completed in …" duration; each tool
 step shows its measured call-to-result time. Existing sessions show Chat and
 Trajectory tabs in the session header; the read-only Trajectory view lists
 every recorded turn with its per-turn context records, completion duration,
-tool steps, and token usage. The composer remains available and sending from
+tool steps, and token usage. The user prompt is labeled **You** in a
+right-aligned bubble and the assistant reply is labeled **Assistant** in a
+left-aligned bubble, so the two roles remain distinct even when there are no
+tool steps between them. The composer remains available and sending from
 Trajectory returns to Chat. A compact composer-adjacent turn status covers
 response generation, sandbox start, tool progress, interrupted turns, and the
 last turn's token usage; token counts are not repeated inline in assistant
