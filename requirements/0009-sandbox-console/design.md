@@ -57,12 +57,17 @@ tool names, argument summaries, and state, and each row expands independently
 for full arguments (including written file content) and output. Its header
 summarizes ranked tool categories, and a fully successful group is labeled
 Completed in the measured turn duration. Each tool row shows its measured
-call-to-result time. A read-only Trajectory dialog lists the recorded turns
-with their completion duration, tool steps, and token usage; in-flight turns
-appear after they are saved. A composer-adjacent turn status carries
-generation, sandbox start, tool progress, interruption, and the last turn's
-token summary; assistant bubbles no longer carry token lines. The transcript
-still hides system and config turns from chat content.
+call-to-result time. Existing sessions show Chat and Trajectory tabs in the
+session header; the active view is encoded in the URL (`?view=trajectory`,
+default Chat) so refresh and shared links preserve it. The read-only Trajectory
+tab lists the recorded turns with their completion duration, tool steps, and
+token usage, re-fetches on activation, and exposes a Refresh action for a newly
+saved turn. The composer remains available, sending from Trajectory returns to
+Chat, and the chat panel stays mounted while hidden; returning to Chat follows
+the latest turn. A composer-adjacent turn status carries generation, sandbox
+start, tool progress, interruption, and the last turn's token summary;
+assistant bubbles no longer carry token lines. The transcript still hides
+system and config turns from chat content.
 
 agent-runtime stamps each turn's system, config, and user records with the
 request start and its assistant record with completion; tool records carry

@@ -30,7 +30,7 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
 - [x] P1: Group project-bound chats under collapsed Projects (keeping single-chat projects), add search auto-expand, a persisted resizable chat list, independent project/chat display names, the owner-scoped project-title API/migration, and concurrent owner inventory state loads (frontend, backend, sandbox-manager).
 - [x] P1: Fold consecutive tool calls into execution steps, add the read-only session Context dialog, and consolidate turn status and token usage into a composer-adjacent strip (frontend).
-- [x] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration; add the read-only Trajectory view and dynamic tool-category summaries (agent-runtime, session-manager, frontend).
+- [x] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration; add the read-only Trajectory view as Chat/Trajectory session-header tabs and dynamic tool-category summaries (agent-runtime, session-manager, frontend).
 - [x] P2: Show the system prompt, model configuration, and other context actually recorded in the session transcript from the Context dialog, with the template prompt clearly marked as a fallback (frontend).
 - [ ] P2: Inject workspace instruction files (for example AGENTS.md) into the runtime and record them as inspectable session context (agent-runtime, design record).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
@@ -537,8 +537,9 @@ D006 changes the default provider creation policy and adds a chat start state:
   tool durations, adds the ranked-category Execution steps title and
   "Completed in …" summary, makes the Context dialog read the transcript's
   recorded system prompt and model config with a labeled template fallback,
-  and adds the read-only Trajectory dialog. Durations are shown only when two
-  distinct valid timestamps bracket the interval.
+  and adds the read-only Trajectory view (initially opened from the composer
+  footer). Durations are shown only when two distinct valid timestamps bracket
+  the interval.
 - Recorded context is limited to what the runtime actually writes: the system
   prompt (when it changes), the frozen model configuration, and any
   forward-compatible context/instruction role. The runtime does not yet inject
@@ -553,10 +554,34 @@ D006 changes the default provider creation policy and adds a chat start state:
 - Browser verification against the local staging stack: an existing transcript
   showed "Ran 7 commands · 1 failed", a mixed group showed "Ran 2 commands and
   updated 1 file", the Context dialog showed the recorded prompt and model
-  config without an API key, and the Trajectory dialog showed 3 turns and 7
+  config without an API key, and the Trajectory view showed 3 turns and 7
   steps with tokens. A new real session produced a second turn whose live and
   reloaded views both showed "Completed in 3s"; the durable transcript stored
   distinct user/assistant times (for example `00:30:44.815` and
   `00:30:47.899`). A mocked live turn verified a live "Completed in 4s" and
   per-step "Took …" timing with no durable writes. The temporary session,
   bindings, empty workspace, and workspace state were removed.
+
+### Trajectory moved to session-header tabs (2026-12-29)
+
+- Follow-up to D009 on `managed-agents-frontend` branch `feat/chat-ui-batch-1`
+  commit `f5dc402`: existing sessions show Chat and Trajectory tabs below the
+  header title, and the selected view is stored in the URL
+  (`?view=trajectory`; Chat is the default) so refresh and shared links keep it.
+  The composer footer no longer carries a Trajectory chip. The read-only
+  Trajectory view loads the full durable transcript on activation, lists every
+  saved turn with timing, tool steps, and usage, and offers a Refresh action.
+  The composer stays available; sending from Trajectory returns to Chat. The
+  chat panel stays mounted while hidden, and returning to Chat follows the
+  latest turn.
+- Shared query helpers (`src/lib/session-view.ts`) parse and build the view
+  state, with two Node tests for the default/unknown fallback and preservation
+  of unrelated query parameters.
+- Verification: `npx tsc -b` and 28 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser checks on the local staging session
+  verified Chat/Trajectory tab roles and selection, no Trajectory composer chip,
+  the Trajectory view replacing the message list while keeping the composer,
+  refresh preserving `?view=trajectory`, Arrow/Home/End keyboard navigation
+  with focus retention, sending from Trajectory returning to Chat, the
+  mocked turn finishing without durable writes, and no horizontal overflow at
+  390px.

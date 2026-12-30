@@ -387,11 +387,16 @@ similar records) to be visible.
   The dialog reads a forward-compatible transcript role for additional
   context/instruction records and explicitly states when no workspace
   instruction files such as AGENTS.md are recorded.
-- A read-only Trajectory dialog loads the complete transcript on demand and
-  lists every recorded turn with its user prompt, assistant reply, tool
-  steps, completion duration when measurable, and token usage. In-flight turns
-  are not persisted and appear only after they are saved. The live chat and
-  the trajectory use the same timing helpers so their numbers agree.
+- The session header carries Chat and Trajectory tabs, with the active view in
+  the URL (`?view=trajectory`; Chat is the default) so refresh and shared links
+  preserve it. The read-only Trajectory tab loads the complete transcript on
+  activation and lists every recorded turn with its user prompt, assistant
+  reply, tool steps, completion duration when measurable, and token usage.
+  In-flight turns are not persisted and appear only after they are saved and
+  the view is refreshed. The composer remains available, sending from Trajectory
+  returns to Chat, and the chat panel stays mounted while hidden; returning to
+  Chat follows the latest turn. The live chat and the trajectory use the same
+  timing helpers so their numbers agree.
 - No wire-contract or database migration is added. PolyAgent does not yet
   inject workspace instruction files such as AGENTS.md; this decision displays
   what the runtime actually records and leaves that injection as a separate
@@ -404,9 +409,10 @@ share one timestamp, so they show no duration but remain readable. The live
 console starts its turn clock when the Chat request begins (after any session
 creation), matching the runtime's recorded start. The Trajectory view is a
 read-only rendering of the durable transcript and does not include an
-in-flight turn. Workspace instruction files are still absent from the runtime,
-so the Context view reports none recorded; only real runtime injection can
-make them appear.
+in-flight turn; the active view is a browser URL state, not durable session
+data. Workspace instruction files are still absent from the runtime, so the
+Context view reports none recorded; only real runtime injection can make them
+appear.
 
 ### Related work
 

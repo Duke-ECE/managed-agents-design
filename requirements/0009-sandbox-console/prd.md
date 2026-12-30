@@ -34,11 +34,13 @@ disclosure levels (the group lists the steps; each step expands to arguments
 and output), summarized by ranked tool categories such as "Ran 2 commands and
 updated 1 file", and tool state is distinct from model text. A completed turn
 shows its measured elapsed time as "Completed in …", and each tool step shows
-its measured call-to-result time. A read-only Trajectory view lists every
-recorded turn with its completion duration, tool steps, and token usage. A
-compact composer-adjacent turn status covers response generation, sandbox
-start, tool progress, interrupted turns, and the last turn's token usage;
-token counts are not repeated inline in assistant messages.
+its measured call-to-result time. Existing sessions show Chat and Trajectory
+tabs in the session header; the read-only Trajectory view lists every recorded
+turn with its completion duration, tool steps, and token usage. The composer
+remains available and sending from Trajectory returns to Chat. A compact
+composer-adjacent turn status covers response generation, sandbox start, tool
+progress, interrupted turns, and the last turn's token usage; token counts are
+not repeated inline in assistant messages.
 
 ## Session Sandbox tab
 
