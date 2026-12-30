@@ -802,9 +802,17 @@ D006 changes the default provider creation policy and adds a chat start state:
 - `managed-agents-frontend` commit `96daf82` adds the composer **Read Only /
   Project Write** chip, session-record lookup for older deep links, live
   switching, inline error reporting, and the local-preview permission route.
+- `managed-agents-cli` commit `c2de2a1` adds `sessions create --permission`,
+  `chat --permission` for implicit creation, a `PERMISSION` column in
+  `sessions list`, `sessions info` for the session record, and
+  `sessions permission <id> <mode>` for switching. Unknown modes and
+  `--permission` with `--session` are rejected client-side, and `sessions show`
+  remains the transcript command. The pending shared-SSE fixture test in the
+  checkout is committed separately as `2726bf4`.
 - Tests: protos `go test ./...`; session-manager, backend, and sandbox-manager
   `go test ./...`; runtime `npm test` (99 tests); frontend `npx tsc -b` and 39
-  Node tests; docs `npm run docs:build`. Migration
+  Node tests; CLI `go build ./...`, `go vet ./...`, and `go test ./...`; docs
+  `npm run docs:build`. Migration
   `20261230010000_session_permission_mode.sql` was applied to the staging
   Supabase project and the column was verified non-null with the
   `workspace-write` default.
@@ -817,6 +825,13 @@ D006 changes the default provider creation policy and adds a chat start state:
   successfully called `write` to create `/workspace/switch-test.txt`; switching
   back to `read-only` recorded only `read` and the model successfully called
   `read` to read the file. No browser console errors were observed.
+- Live CLI verification against the same local stack used email/password login,
+  `sessions create --permission read-only`, the `PERMISSION` column in
+  `sessions list`, `sessions info` returning `read-only`,
+  `sessions permission ... workspace-write` followed by `sessions info`
+  confirming `workspace-write`, and `sessions delete --yes`. The temporary
+  session, workspace binding/workspace/state rows, and CLI session file were
+  removed; no sandbox instance was created because no chat turn was sent.
 - The initial stack restart found four pre-existing paused provider sandboxes
   with no matching workspace rows (left by an earlier test cleanup). They were
   destroyed, the stack started healthy, and the three temporary sessions,

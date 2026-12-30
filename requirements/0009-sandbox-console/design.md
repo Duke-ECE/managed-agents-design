@@ -60,6 +60,10 @@ has no read-only process mount. Project Write keeps the existing tool
 behavior. The runtime also injects the active mode as a request-time
 `fileAccess` system section so a model cannot mistake a missing tool for an
 accident. Switching is refused while a turn is running or the chat has ended.
+The CLI mirrors the surface with `sessions create --permission`,
+`sessions list`/`sessions info`, `sessions permission <id> <mode>`, and
+`chat --permission` for implicit session creation; `--permission` is rejected
+with an existing `--session`.
 
 Each completed turn shows a `Completed in …` process disclosure above its tool
 steps and answer; the latest turn opens expanded by default, while a turn with

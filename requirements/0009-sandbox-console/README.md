@@ -32,7 +32,9 @@ Excluded: direct OSS workspace mounting, independent provider snapshots, applica
 
 - managed-agents-frontend: Sandbox tab and responsive interaction states.
 - managed-agents-backend: authenticated owner-scoped HTTP operations.
-- managed-agents-cli: owner-scoped sandbox list and policy commands; no administrator sandbox inventory/policy commands.
+- managed-agents-cli: owner-scoped sandbox list and policy commands; session
+  permission create/list/info/switch commands; no administrator sandbox
+  inventory/policy commands.
 - sandbox-manager: authoritative lifecycle and provider state.
 - protos: additive owner usage contract (`v0.14.0`), actor-scoped policy wording,
   and the additive per-session permission contract (`v0.15.1`).

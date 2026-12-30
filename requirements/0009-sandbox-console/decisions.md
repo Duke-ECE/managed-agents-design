@@ -593,6 +593,11 @@ sandbox-side enforcement of a read-only intent.
   /api/sessions/:id/permission` switches it. No separate transcript context
   record is written; the mode is session metadata, and the resulting
   tool-definition record plus the composer chip show its effect.
+- `managed-agents-cli` mirrors the create/list/info/switch surface:
+  `sessions create --permission`, the `PERMISSION` column in `sessions list`,
+  `sessions info <id>`, `sessions permission <id> <mode>`, and `chat
+  --permission` when it creates a session. The mode is validated client-side
+  as well as by the API; `--permission` with `--session` is rejected.
 
 ### Consequences
 

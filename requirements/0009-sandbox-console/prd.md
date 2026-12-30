@@ -131,6 +131,10 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
 - The composer can select Read Only or Project Write for a chat; Read Only
   exposes inspection only, Project Write keeps file and command tools, the
   choice persists on the session, and only active chats can switch it.
+- The CLI can create a session with a permission preset, list and inspect the
+  stored preset, switch an active session, and choose the preset when `chat`
+  creates a session; it rejects switching when a turn is running or the
+  session has ended.
 - Consecutive tool calls appear as a two-level Execution steps group whose
   outer control lists the steps and whose rows expand independently to
   arguments and output with status; turn status and token usage live in the
