@@ -329,6 +329,85 @@ session-manager assigns one append-time timestamp to every message in a turn,
 so the stored transcript has no reliable turn start. Showing "Completed in …"
 needs runtime/session-manager timing to be persisted per turn.
 
+D009 adds real per-turn and per-tool timing and the Trajectory view; the timing
+limitation described here is superseded, while the second-level disclosure and
+turn-status decisions remain in effect.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Transcript and context design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)
+
+## D009: Real chat timing, trajectory, and recorded session context
+
+Status: Accepted
+
+Date: 2026-12-29
+
+### Context
+
+D008 could show execution steps and a Context dialog, but the transcript had
+only append-time timestamps, so a turn's duration could not be measured. The
+Context dialog showed the active agent template's current prompt, which can
+differ from the prompt recorded when a session started, and there was no view
+of the session's full turn history. The user asked for real timing/trajectory
+data and for the context actually injected into a session (system prompt and
+similar records) to be visible.
+
+### Decision
+
+- Preserve real event times without a protocol change. The existing
+  `TurnMessage.created_at` field is passed from agent-runtime to
+  session-manager. The runtime stamps a completed turn's system, config, and
+  user records with the request start and the assistant record with turn
+  completion; tool call/result records keep their execution-start and
+  completion times. session-manager writes a valid RFC 3339 value to
+  `agent_messages.created_at`; absent or malformed values keep the database
+  default so older callers and bad input do not fail an append.
+- The chat timeline carries these timestamps from both live events and durable
+  transcripts. It computes a completed turn's duration from the user request
+  to the assistant completion (or the last tool event when there is no
+  assistant record), and a tool step's duration from its call to its result.
+  Durations require distinct valid timestamps: legacy transcripts and
+  interrupted turns show no fabricated duration. The composer shows
+  "Completed in …" using the same whole-second, minimum-one-second format as
+  the DeepSeek Harness trace; expanded tool rows show their measured duration.
+- The execution-steps header is summarized from ranked tool categories, for
+  example "Ran 2 commands" or "Ran 2 commands and updated 1 file", retaining
+  the failed-step marker. This is a presentation-only derivation from the
+  persisted tool records.
+- The Context dialog loads the complete transcript when opened and shows the
+  system prompt(s) and frozen model configuration actually recorded there.
+  When a later system record exists it is marked as the update that replaced
+  the earlier prompt, and the dialog notes when the current template prompt
+  differs from the last recorded one. It falls back to a labeled current
+  template prompt only when no prompt was recorded. The config record's API
+  key is never displayed, and the client parser also drops it defensively.
+  The dialog reads a forward-compatible transcript role for additional
+  context/instruction records and explicitly states when no workspace
+  instruction files such as AGENTS.md are recorded.
+- A read-only Trajectory dialog loads the complete transcript on demand and
+  lists every recorded turn with its user prompt, assistant reply, tool
+  steps, completion duration when measurable, and token usage. In-flight turns
+  are not persisted and appear only after they are saved. The live chat and
+  the trajectory use the same timing helpers so their numbers agree.
+- No wire-contract or database migration is added. PolyAgent does not yet
+  inject workspace instruction files such as AGENTS.md; this decision displays
+  what the runtime actually records and leaves that injection as a separate
+  follow-up rather than presenting template text as if it had been injected.
+
+### Consequences
+
+Older sessions keep their append-time collapse: all messages of a legacy turn
+share one timestamp, so they show no duration but remain readable. The live
+console starts its turn clock when the Chat request begins (after any session
+creation), matching the runtime's recorded start. The Trajectory view is a
+read-only rendering of the durable transcript and does not include an
+in-flight turn. Workspace instruction files are still absent from the runtime,
+so the Context view reports none recorded; only real runtime injection can
+make them appear.
+
 ### Related work
 
 - [Chat workspace requirements](prd.md#chat-workspace-presentation)

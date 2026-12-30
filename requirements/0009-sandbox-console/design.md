@@ -48,14 +48,32 @@ double-click reset with a browser-persisted width.
 
 Existing chats show the same context through a read-only dialog: chat
 identity, active agent, durable session model, provider/tools, linked project,
-and the current agent template's system prompt. Consecutive tool calls fold
-into an Execution steps group with two disclosure levels: the outer control
-reveals the step rows, which list tool names, argument summaries, and state,
-and each row expands independently for full arguments (including written file
-content) and output. A fully successful group is labeled Completed. A
-composer-adjacent turn status carries generation, sandbox start, tool progress,
-interruption, and the last turn's token summary; assistant bubbles no longer
-carry token lines. The transcript still hides system and config turns.
+the system prompt and model configuration actually recorded in the session
+transcript, and any recorded workspace instruction context. The dialog falls
+back to the current agent template's prompt when no prompt was recorded and
+labels that fallback. Consecutive tool calls fold into an Execution steps group
+with two disclosure levels: the outer control reveals the step rows, which list
+tool names, argument summaries, and state, and each row expands independently
+for full arguments (including written file content) and output. Its header
+summarizes ranked tool categories, and a fully successful group is labeled
+Completed in the measured turn duration. Each tool row shows its measured
+call-to-result time. A read-only Trajectory dialog lists the recorded turns
+with their completion duration, tool steps, and token usage; in-flight turns
+appear after they are saved. A composer-adjacent turn status carries
+generation, sandbox start, tool progress, interruption, and the last turn's
+token summary; assistant bubbles no longer carry token lines. The transcript
+still hides system and config turns from chat content.
+
+agent-runtime stamps each turn's system, config, and user records with the
+request start and its assistant record with completion; tool records carry
+their execution-start and completion times. session-manager preserves valid
+caller timestamps and keeps its column default when a caller omits or
+malforms one. The web console only shows durations when two distinct valid
+timestamps bracket the interval, so older transcripts without timing remain
+readable without a fabricated duration. The runtime does not currently inject
+workspace instruction files such as AGENTS.md; the Context view reads a
+forward-compatible transcript role for such context and explicitly reports
+when none is recorded.
 `sandbox-manager` reads owned workspace state with a bounded concurrent worker
 pool while preserving directory order and error propagation so grouping and
 usage remain usable for owners with many workspaces.

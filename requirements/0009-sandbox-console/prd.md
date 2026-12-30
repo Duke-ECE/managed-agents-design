@@ -23,13 +23,22 @@ list flat when that projection is unavailable.
 Project and chat display names are editable independently. A project's display
 name is owner-scoped and never changes its workspace identity or its chats.
 Existing chats provide a read-only Context view of the chat identity, active
-agent/model/provider, linked project, and the current agent template's system
-prompt. Consecutive tool calls are presented as expandable execution steps
-with two disclosure levels (the group lists the steps; each step expands to
-arguments and output), and tool state is distinct from model text. A compact
-composer-adjacent turn status covers response generation, sandbox start, tool
-progress, interrupted turns, and the last turn's token usage; token counts are
-not repeated inline in assistant messages.
+agent/model/provider, linked project, the session's recorded system prompt and
+frozen model configuration, and any recorded workspace instruction context.
+The current agent template's prompt is a clearly labeled fallback when no
+prompt was recorded. PolyAgent does not currently inject workspace instruction
+files such as AGENTS.md into a session; the Context view states that no such
+instructions are recorded rather than implying they were injected.
+Consecutive tool calls are presented as expandable execution steps with two
+disclosure levels (the group lists the steps; each step expands to arguments
+and output), summarized by ranked tool categories such as "Ran 2 commands and
+updated 1 file", and tool state is distinct from model text. A completed turn
+shows its measured elapsed time as "Completed in …", and each tool step shows
+its measured call-to-result time. A read-only Trajectory view lists every
+recorded turn with its completion duration, tool steps, and token usage. A
+compact composer-adjacent turn status covers response generation, sandbox
+start, tool progress, interrupted turns, and the last turn's token usage;
+token counts are not repeated inline in assistant messages.
 
 ## Session Sandbox tab
 

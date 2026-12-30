@@ -1,6 +1,6 @@
 # Delivery Plan
 
-Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/policy direction are in local staging. D004 removes the administrator-only Sandbox screen; D007/D008 record the chat workspace/project-display-name and execution-context UI delivered on feature branches; the wider policy catalog and recovery backlog remain open.
+Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/policy direction are in local staging. D004 removes the administrator-only Sandbox screen; D007/D008/D009 record the chat workspace/project-display-name, execution-context, timing/trajectory, and recorded-context UI delivered on feature branches; the wider policy catalog and recovery backlog remain open.
 
 ## Work by repository
 
@@ -30,7 +30,9 @@ Status: Core lifecycle, shared workspaces, and the user-scoped Sandbox usage/pol
 - [x] P1: Show command output and tool failures; distinguish actual tool execution from model text (frontend).
 - [x] P1: Group project-bound chats under collapsed Projects (keeping single-chat projects), add search auto-expand, a persisted resizable chat list, independent project/chat display names, the owner-scoped project-title API/migration, and concurrent owner inventory state loads (frontend, backend, sandbox-manager).
 - [x] P1: Fold consecutive tool calls into execution steps, add the read-only session Context dialog, and consolidate turn status and token usage into a composer-adjacent strip (frontend).
-- [ ] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration (agent-runtime, session-manager, frontend).
+- [x] P2: Persist reliable per-turn/tool timing so the chat trace can show a "Completed in …" duration; add the read-only Trajectory view and dynamic tool-category summaries (agent-runtime, session-manager, frontend).
+- [x] P2: Show the system prompt, model configuration, and other context actually recorded in the session transcript from the Context dialog, with the template prompt clearly marked as a fallback (frontend).
+- [ ] P2: Inject workspace instruction files (for example AGENTS.md) into the runtime and record them as inspectable session context (agent-runtime, design record).
 - [ ] P1: Test unauthorized access, active-command races, expiry, release retry, and desktop/mobile layouts (owning repositories).
 - [ ] P1: Document local opt-in, cost limits, rollback, and a single bounded end-to-end smoke test (docs, deploy).
 - [ ] P1: Cover policy conflicts, task/pause races, archival failure, quota pressure, expiry/restart, and end-session cleanup with fake clocks and integration seams.
@@ -519,3 +521,42 @@ D006 changes the default provider creation policy and adds a chat start state:
   theme rendered without errors, and the console reported no errors. The
   mocked-stream verification made no durable transcript or workspace changes;
   the earlier temporary session and empty workspace were removed.
+
+### Chat timing, trajectory, and recorded session context (2026-12-29)
+
+- `agent-runtime` branch `feat/chat-trajectory` commit `b8b81b3` stamps a
+  completed turn's system/config/user records with the request start, its
+  assistant record with turn completion, and its tool call/result records with
+  their execution-start/completion times. `session-manager` branch
+  `feat/chat-trajectory` commit `71673c1` passes `TurnMessage.created_at`
+  through the append handler and writes valid RFC 3339 values while keeping
+  the column default for missing or malformed input. No proto or migration
+  changed; the existing field was already present.
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `5220b9f`
+  carries those timestamps into live and durable messages, measures turn and
+  tool durations, adds the ranked-category Execution steps title and
+  "Completed in …" summary, makes the Context dialog read the transcript's
+  recorded system prompt and model config with a labeled template fallback,
+  and adds the read-only Trajectory dialog. Durations are shown only when two
+  distinct valid timestamps bracket the interval.
+- Recorded context is limited to what the runtime actually writes: the system
+  prompt (when it changes), the frozen model configuration, and any
+  forward-compatible context/instruction role. The runtime does not yet inject
+  workspace instruction files such as AGENTS.md, and the Context dialog states
+  that none are recorded; no template text is presented as injected
+  instructions. The config record's API key is never displayed.
+- Verification: agent-runtime `npm run build` and 83 Node tests passed;
+  session-manager `go test ./...` passed with its fake PostgREST preserving
+  explicit timestamps and exercising the default fallback; frontend
+  `npx tsc -b` and 26 Node tests passed. The local session-manager, runtime,
+  and web images were rebuilt and the stack recreated healthy.
+- Browser verification against the local staging stack: an existing transcript
+  showed "Ran 7 commands · 1 failed", a mixed group showed "Ran 2 commands and
+  updated 1 file", the Context dialog showed the recorded prompt and model
+  config without an API key, and the Trajectory dialog showed 3 turns and 7
+  steps with tokens. A new real session produced a second turn whose live and
+  reloaded views both showed "Completed in 3s"; the durable transcript stored
+  distinct user/assistant times (for example `00:30:44.815` and
+  `00:30:47.899`). A mocked live turn verified a live "Completed in 4s" and
+  per-step "Took …" timing with no durable writes. The temporary session,
+  bindings, empty workspace, and workspace state were removed.
