@@ -544,3 +544,71 @@ fabricated analysis rows are shown.
 - [Chat workspace requirements](prd.md#chat-workspace-presentation)
 - [Transcript and context design](design.md#problem-and-goals)
 - [Delivery verification](delivery.md)
+
+## D012: Per-chat Read Only and Project Write permission presets
+
+Status: Accepted
+
+Date: 2026-12-30
+
+### Context
+
+The user compared the Chat composer with the DeepSeek Harness permission
+selector and asked for **Read Only** and **Project Write** presets. PolyAgent
+previously had only an agent-template tool whitelist, which applied to every
+chat that used the template. It had no per-session access setting and no
+sandbox-side enforcement of a read-only intent.
+
+### Decision
+
+- Store a per-session `permission_mode` in session-manager with the values
+  `read-only` and `workspace-write`. Existing sessions receive the
+  `workspace-write` default through migration
+  `20261230010000_session_permission_mode.sql`. Add `SetPermission` to the
+  session contract and `SetSessionPermission` to the runtime contract.
+- The composer shows **Read Only** and **Project Write**. New chats choose the
+  mode before creation; active chats can switch it. The switch is disabled
+  during a turn and after the chat ends. The frontend reads an older session's
+  record with `GET /api/sessions/:id` when the loaded session page does not
+  contain it, so a deep link does not show a misleading default.
+- Read Only exposes only inspection tools: the runtime removes write, edit,
+  and bash from the template-allowed tools. Bash is disabled entirely rather
+  than classifying commands because the workspace execution path has no
+  read-only process mount. Project Write preserves the existing read, write,
+  edit, and bash behavior. The runtime injects the active mode as a
+  request-time `fileAccess` system section so the model knows when tools are
+  unavailable or restored.
+- Enforcement is layered. The runtime recomputes the model-facing tool set on
+  every live switch, and sandbox-manager rejects write, edit, and bash tool
+  requests that carry `permission_mode=read-only` before touching the
+  sandbox. A failed switch surfaces in the composer rather than silently
+  changing state.
+- The gateway applies a switch to the live runtime before persisting the
+  durable value; if persistence fails it attempts to restore the previous live
+  value. A turn in progress refuses the switch, and an ended session refuses
+  it. Resume reads the durable value back and passes it to the runtime; legacy
+  empty values mean `workspace-write`.
+- The permission contract is additive in proto `v0.15.1`. The session list and
+  single-session response include `permission_mode`; `PATCH
+  /api/sessions/:id/permission` switches it. No separate transcript context
+  record is written; the mode is session metadata, and the resulting
+  tool-definition record plus the composer chip show its effect.
+
+### Consequences
+
+Read Only is intentionally more restrictive than DSH's read-only sandbox
+because it disables shell commands rather than exposing a command classifier.
+A user can switch to Project Write when commands are needed. Existing chats
+keep their behavior and appear as Project Write. A model-facing tool change is
+not only UI state: the runtime tool list and the sandbox manager both enforce
+it, and an in-progress turn cannot have its tools changed mid-call. Users with
+the feature disabled or with legacy clients keep the previous behavior through
+the `workspace-write` default. The runtime, backend, session-manager, and
+sandbox contracts must be upgraded together; the migration must be applied
+before the new services start.
+
+### Related work
+
+- [Chat workspace requirements](prd.md#chat-workspace-presentation)
+- [Transcript and context design](design.md#problem-and-goals)
+- [Delivery verification](delivery.md)

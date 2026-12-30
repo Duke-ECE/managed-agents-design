@@ -26,6 +26,14 @@ Chat rows hide their relative activity time until hovered, and each project row
 offers starting a new chat in that project with the project preselected. A chat
 row keeps rename on hover and puts end/delete behind a three-dot menu; delete
 still requires confirmation.
+The composer also provides a per-session file-access preset: **Read Only** or
+**Project Write**. Project Write is the default and keeps the existing file and
+command tools. Read Only makes the chat inspection-only: file edits and shell
+commands are unavailable. A new chat chooses the preset before its first
+message; an active chat can switch it from the composer, and the value survives
+reload. Switching is disabled during a turn and after the chat ends. The
+durable session record stores the preset and the runtime applies it to the
+model-facing tools and request context.
 Each completed turn shows a "Completed in …" process disclosure in Chat; the
 latest turn opens expanded. Expanding it shows only context newly recorded for
 that turn: the system prompt, frozen model configuration (API keys are never
@@ -120,6 +128,9 @@ Workspace path, credential references, provider-automatic shallow sleep, and har
   owner-scoped; each completed turn's process and Trajectory show the recorded
   system prompt, model config, workspace instruction state, and tool
   definitions without credentials, with no separate Context dialog.
+- The composer can select Read Only or Project Write for a chat; Read Only
+  exposes inspection only, Project Write keeps file and command tools, the
+  choice persists on the session, and only active chats can switch it.
 - Consecutive tool calls appear as a two-level Execution steps group whose
   outer control lists the steps and whose rows expand independently to
   arguments and output with status; turn status and token usage live in the

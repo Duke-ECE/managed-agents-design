@@ -50,6 +50,17 @@ new-chat action that preselects that project. A chat row's hover actions keep
 rename visible and put end/delete in a three-dot menu with outside-click and
 Escape dismissal, returning focus to the trigger.
 
+Per-chat file-access presets are durable session metadata. A chat starts with
+**Project Write** by default and may instead be created as **Read Only**; an
+active chat can switch either way from the composer. Read Only keeps only the
+runtime's inspection tool (and any read-only tools allowed by the agent
+template); write, edit, and bash are not exposed. Bash is disabled rather than
+classified command-by-command because the current workspace execution path
+has no read-only process mount. Project Write keeps the existing tool
+behavior. The runtime also injects the active mode as a request-time
+`fileAccess` system section so a model cannot mistake a missing tool for an
+accident. Switching is refused while a turn is running or the chat has ended.
+
 Each completed turn shows a `Completed in …` process disclosure above its tool
 steps and answer; the latest turn opens expanded by default, while a turn with
 no new context records renders just the completed line. Expanding it lists
@@ -126,6 +137,16 @@ that endpoint instead of fanning out over sessions. Owner usage requires
 shared workspace identity; a deployment without it reports usage unavailable.
 Successfully stored project display-name overrides take precedence over the
 derived session-derived title in the workspace list and usage projection.
+
+The permission contract is additive in proto `v0.15.1`. `session.v1` stores
+`permission_mode` on the durable session and adds `SetPermission`;
+`runtime.v1` carries it on `CreateSession` and adds `SetSessionPermission`;
+`sandbox.v3` carries it on workspace and legacy tool requests. The runtime
+filters the model-facing tool set and rebuilds it on a live switch. The sandbox
+manager independently rejects mutating tool requests carrying `read-only`.
+The gateway applies a switch to the live runtime before persisting it and
+restores the previous live value if persistence fails; an ended session
+refuses the switch. Existing sessions receive the `workspace-write` default.
 
 Persist workspace ownership/latest archive, instance provider ID/generation/state/deadlines, task leases, asynchronous operations, policy revisions, and audit history. Sandbox-manager owns timestamped migrations, PostgREST adapters and memory fakes. Enable RLS with no browser policies. Atomic database operations enforce leases, uniqueness, quota reservations and fencing; process-local locks alone are insufficient.
 

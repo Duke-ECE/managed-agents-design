@@ -775,3 +775,50 @@ D006 changes the default provider creation policy and adds a chat start state:
   System prompt, Tool definitions, or Model config; the first turn still keeps
   its first-recorded base rows, and other turns with no new records show just
   `Completed in …`. The temporary test data was already removed.
+
+### Per-chat permission presets (2026-12-30)
+
+- Protos `v0.15.1` (`23f1112`, `e976ba6`) add the additive permission
+  contract: session `permission_mode`, `SetPermission`, runtime
+  `SetSessionPermission`, and per-call sandbox `permission_mode`. Consumers
+  pin `github.com/Duke-ECE/protos v0.15.1`; agent-runtime synced its vendored
+  protos to the same version.
+- `session-manager` commit `710d05c` stores `permission_mode` (migration
+  `20261230010000_session_permission_mode.sql`, default
+  `workspace-write`), validates creation, resolves legacy empty values as
+  `workspace-write`, and exposes `SetPermission` only for active sessions.
+- `managed-agents-backend` commit `4aab4d4` accepts the mode on creation,
+  threads it to session-manager and the runtime, reuses it on resume, adds
+  `GET /api/sessions/:id` and `PATCH /api/sessions/:id/permission`, and rolls
+  the live value back if persistence fails. Ended sessions refuse the switch.
+- `agent-runtime` commit `63e20ba` filters model-facing tools for the mode,
+  rejects `SetSessionPermission` during an active turn, adds the request-time
+  `fileAccess` system section, and forwards `permission_mode` on sandbox tool
+  calls. Read-only sessions keep only inspection tools; bash is disabled
+  because the workspace path has no read-only process mount.
+- `sandbox-manager` commit `02f8aa6` independently rejects write, edit, and
+  bash requests carrying `permission_mode=read-only` with `PERMISSION_DENIED`
+  before touching the sandbox.
+- `managed-agents-frontend` commit `96daf82` adds the composer **Read Only /
+  Project Write** chip, session-record lookup for older deep links, live
+  switching, inline error reporting, and the local-preview permission route.
+- Tests: protos `go test ./...`; session-manager, backend, and sandbox-manager
+  `go test ./...`; runtime `npm test` (99 tests); frontend `npx tsc -b` and 39
+  Node tests; docs `npm run docs:build`. Migration
+  `20261230010000_session_permission_mode.sql` was applied to the staging
+  Supabase project and the column was verified non-null with the
+  `workspace-write` default.
+- Live stack verification at `http://127.0.0.1:5173`: the web, backend,
+  runtime, session-manager, and sandbox-manager containers were rebuilt and
+  healthy. The composer showed `Read Only` and `Project Write`, switching from
+  the browser updated the session record, and a reload restored `read-only`.
+  A session created `read-only` recorded only the `read` tool definition; a
+  live switch to `workspace-write` recorded all four tools and the model
+  successfully called `write` to create `/workspace/switch-test.txt`; switching
+  back to `read-only` recorded only `read` and the model successfully called
+  `read` to read the file. No browser console errors were observed.
+- The initial stack restart found four pre-existing paused provider sandboxes
+  with no matching workspace rows (left by an earlier test cleanup). They were
+  destroyed, the stack started healthy, and the three temporary sessions,
+  their workspace bindings/workspaces/states, and their provider sandboxes
+  created for this verification were removed.
