@@ -56,7 +56,12 @@ every recorded turn with its per-turn context records, completion duration,
 tool steps, and token usage. The user prompt is labeled **You** in a
 right-aligned bubble and the assistant reply is labeled **Assistant** in a
 left-aligned bubble, so the two roles remain distinct even when there are no
-tool steps between them. The composer remains available and sending from
+tool steps between them. Console dropdowns, including the header theme menu,
+Sessions time range, composer Agent and Permission controls, project picker,
+and LLM Access role pickers, share one neutral popup presentation with a
+check-marked selected row instead of a native blue highlight; portal rendering
+keeps them unclipped inside tables and cards, and menus near the composer open
+upward. The composer remains available and sending from
 Trajectory returns to Chat. A compact composer-adjacent turn status covers
 response generation, sandbox start, tool progress, interrupted turns, and the
 last turn's token usage; token counts are not repeated inline in assistant

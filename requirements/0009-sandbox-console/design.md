@@ -97,6 +97,10 @@ from chat message text; their injected context is surfaced in the turn process
 and Trajectory instead. Within each Trajectory turn, the user prompt is labeled
 **You** and right-aligned in the same accent bubble used by Chat, while the
 assistant reply is labeled **Assistant** and left-aligned in a neutral bubble.
+Console dropdowns use one shared portal popup with the app's neutral surface,
+border, and shadow; the checked row uses a neutral fill and a check mark
+rather than the native blue highlight, so table and card containers do not
+clip the menu. Menus near the composer open upward.
 
 agent-runtime stamps each turn's system, config, and user records with the
 request start and its assistant record with completion; tool records carry

@@ -849,3 +849,23 @@ D006 changes the default provider creation policy and adds a chat start state:
   rebuilt and the stack stayed healthy. Browser checks at 1440 px and 390 px
   found the labels in every recorded turn, no horizontal overflow, and no
   console errors. No temporary sessions or workspace rows were created.
+
+### Unified console dropdowns (2026-12-30)
+
+- Follow-up on `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit
+  `51da913`: every console native `<select>` now uses a shared
+  Radix-based `Select` primitive. The header theme menu, Sessions time range,
+  composer Agent and Permission controls, Projects project picker, and LLM
+  Access invite/table role pickers all share one portal popup with the
+  console's neutral surface, border, and shadow. The checked row uses a neutral
+  fill and a check mark instead of the browser's native blue highlight; menus
+  near the composer open upward and table/card containers no longer clip them.
+- Verification: `npx tsc -b`, 39 Node tests, and `npm run build` passed; the web
+  image was rebuilt and the local stack stayed healthy. Browser checks at
+  1440 px and 390 px confirmed identical popup styling across the theme, Agent,
+  Permission, time range, role, and project selectors, a neutral checked row,
+  upward Permission/Agent menus, ArrowDown opening and Escape closing, mouse
+  selection for Permission and Agent, no visible native selects, no horizontal
+  overflow, and no console errors. Only dropdown popups changed; tabs, active
+  navigation, and global focus rings keep their existing accent styling. No
+  temporary sessions or workspace rows were created.
