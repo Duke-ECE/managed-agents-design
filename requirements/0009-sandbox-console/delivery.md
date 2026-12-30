@@ -668,3 +668,14 @@ D006 changes the default provider creation policy and adds a chat start state:
   dialog measured 896 px wide (up from 672 px), its horizontal scroll width
   matched its client width, the expanded-details state showed only vertical
   scrolling, and the 390 px mobile viewport had no page overflow.
+
+### Matching chat and project row heights (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `a864b7d`:
+  project rows, chat rows, and their inline rename rows share a fixed 36 px
+  height. The ended badge moves inline beside the chat title so ended chats
+  stay the same height.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. Browser measurement on the local staging
+  session reported 36 px for the project toggle, session row, session button,
+  and ended-session button.
