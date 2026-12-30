@@ -23,7 +23,9 @@ list flat when that projection is unavailable.
 Project and chat display names are editable independently. A project's display
 name is owner-scoped and never changes its workspace identity or its chats.
 Chat rows hide their relative activity time until hovered, and each project row
-offers starting a new chat in that project with the project preselected.
+offers starting a new chat in that project with the project preselected. A chat
+row keeps rename on hover and puts end/delete behind a three-dot menu; delete
+still requires confirmation.
 Existing chats provide a read-only Context view of the chat identity, active
 agent/model/provider, linked project, the session's recorded system prompt and
 frozen model configuration, and any recorded workspace instruction context.

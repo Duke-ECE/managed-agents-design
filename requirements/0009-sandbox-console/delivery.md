@@ -641,3 +641,17 @@ D006 changes the default provider creation policy and adds a chat start state:
   row tooltips containing the relative time, project hover actions transitioning
   from hidden to visible, and the new-chat picker matching the selected
   project.
+
+### Chat row end/delete more menu (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `d4b6795`:
+  chat-row hover actions keep the rename button and collect End chat and
+  Delete permanently into a three-dot menu. The menu closes on outside click,
+  Escape (returning focus to its trigger), list scroll, and resize; delete
+  still opens the existing confirmation dialog.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was
+  rebuilt and the stack recreated healthy. Browser checks verified the old
+  direct end/delete buttons are gone, the menu lists End chat and Delete
+  permanently, focus enters the menu, outside click and Escape close it, Escape
+  returns focus to the trigger, and delete opens the cancelable confirmation
+  without deleting the chat.
