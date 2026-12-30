@@ -51,12 +51,15 @@ rename visible and put end/delete in a three-dot menu with outside-click and
 Escape dismissal, returning focus to the trigger.
 
 Each completed turn shows a `Completed in …` process disclosure above its tool
-steps and answer; the latest turn opens expanded by default. Expanding it lists
-the cumulative context injected for that turn: recorded system prompt, frozen
-model configuration (API key never shown), workspace instruction state and
-content, model-facing tool definitions with parameter schema, and other
-recorded context. Only recorded context is shown; there is no template-prompt
-fallback. Consecutive tool calls fold into an Execution steps group with two
+steps and answer; the latest turn opens expanded by default, while a turn with
+no new context records renders just the completed line. Expanding it lists
+only context newly recorded for that turn: system prompt, frozen model
+configuration (API key never shown), tool definitions with parameter schema,
+and context entries appear when first recorded or changed and are not repeated
+on later turns. Actual injected context entries (for example a root
+`AGENTS.md`) are grouped under `Context injection`; missing or unavailable
+reads are not shown as injected. Only recorded context is shown; there is no
+template-prompt fallback. Consecutive tool calls fold into an Execution steps group with two
 disclosure levels: the outer control reveals the step rows, which list tool
 names, argument summaries, and state, and each row expands independently for
 full arguments (including written file content) and output. Its header
@@ -66,8 +69,8 @@ measurable; legacy turns without measurable duration keep a `Completed` fallback
 on an all-successful tool group. Existing sessions show Chat and Trajectory
 tabs in the session header; the active view is encoded in the URL
 (`?view=trajectory`, default Chat) so refresh and shared links preserve it. The
-read-only Trajectory tab lists every recorded turn with its injected context,
-completion duration, tool steps, and token usage, re-fetches on activation, and
+read-only Trajectory tab lists every recorded turn with its per-turn context
+records, completion duration, tool steps, and token usage, re-fetches on activation, and
 exposes a Refresh action for a newly saved turn. The composer remains available,
 sending from Trajectory returns to Chat, and the chat panel stays mounted while
 hidden; returning to Chat follows the latest turn. Selecting another chat from
@@ -94,12 +97,16 @@ is compared with the last recorded digest so unchanged instructions are not
 re-written to the transcript. File read errors are reported as context state
 rather than silently fabricating instructions. The turn process and Trajectory
 read the persisted instruction record and show its state.
-Per-turn context is derived from transcript context records. A live completed
-turn fetches the latest transcript briefly (retrying while the fire-and-log
-AppendTurn is in flight) and attaches the snapshot to its user message; a
-truncated transcript window backfills per-turn contexts from one full read
-without changing the message window. A turn without recorded context shows no
-injected-context rows. Reasoning/Think events are not yet recorded and are not
+Per-turn context records are derived from transcript records that precede each
+user message; unchanged records from earlier turns are not repeated. This
+matches the harness model: context-injection rows are the messages actually
+injected into model history, while the system prompt, tool declarations, and
+model configuration are separate base context. A live completed turn fetches
+the latest transcript briefly (retrying while the fire-and-log AppendTurn is in
+flight) and attaches the records written for its user message; a truncated
+transcript window backfills per-turn records from one full read without
+changing the message window. A turn with no recorded context changes shows no
+context-injection rows. Reasoning/Think events are not yet recorded and are not
 fabricated.
 `sandbox-manager` reads owned workspace state with a bounded concurrent worker
 pool while preserving directory order and error propagation so grouping and

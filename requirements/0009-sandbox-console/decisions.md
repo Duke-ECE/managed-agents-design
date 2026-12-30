@@ -499,42 +499,45 @@ needed. The chat is the place where users expect to see what was injected.
 ### Decision
 
 - Remove the **Context** button and the Session context dialog. Agent and
-  project metadata remain in the composer chips; the frozen model
-  configuration is included in the per-turn injected context.
-- Build cumulative injected-context snapshots from transcript context records
-  (system, model config, tools, instructions/context) and attach each snapshot
-  to its user turn. The snapshot includes the workspace instruction status and
-  content, model-facing tool definitions with descriptions and parameter
-  schema, and any other recorded context. The config API key is never exposed.
+  project metadata remain in the composer chips.
+- Map each user turn to the context records written for that turn (records
+  between the previous user and the current user). Unchanged system prompt,
+  model config, tool definitions, and instructions are not repeated on later
+  turns. The config API key is never exposed. This follows the harness source:
+  `Context injection` rows are actual injected context messages (for example
+  workspace instructions), while system prompt, tool declarations, and model
+  configuration are separate base context.
 - Chat shows a `Completed in …` process disclosure for each completed turn; the
   latest turn opens expanded by default and older turns start collapsed.
-  Expanding shows a **Context injection** section with rows for the system
-  prompt, workspace instruction state/content, tool definitions, model
-  configuration, and additional context. Turns with no measurable duration but
-  recorded context use a `Turn process` header; turns with no recorded context
-  show an explicit none-recorded message. Only recorded context is shown; the
-  template prompt is no longer used as a fallback.
+  Expanding shows the newly recorded base context (system prompt, tool
+  definitions, model configuration) and a **Context injection** subsection for
+  actual injected context entries (for example `AGENTS.md` content). Missing
+  or unavailable reads are not shown as injected. A turn with no new records
+  renders just the completed line. Turns with recorded context but no
+  measurable duration use a `Turn process` header. Only recorded context is
+  shown; the template prompt is no longer used as a fallback.
 - Consecutive tool calls remain a separate Execution steps group; turn
   completion duration moves to the turn process header. Legacy tool groups
   without measurable duration keep the old `Completed` fallback when all steps
   succeeded.
 - The read-only Trajectory view shows the same injected-context disclosure for
   each recorded turn.
-- Live turns attach the persisted context after `done` with a short transcript
-  retry (AppendTurn is fire-and-forget). When a transcript window omitted the
-  context records at the session head, one full transcript read backfills
-  per-turn contexts without changing the loaded message window.
+- Live turns attach the persisted per-turn records after `done` with a short
+  transcript retry (AppendTurn is fire-and-forget); if the turn's context
+  records are outside the window, one full transcript read is used. A
+  truncated transcript window backfills per-turn records without changing the
+  loaded message window.
 
 ### Consequences
 
-The full injected context is now visible where the turn is read; the dialog
-and its metadata-only rows are gone, so chat ID, project ID, created and last
-active timestamps are no longer displayed in the chat. Users can still see the
-agent and project in the composer chips and the model/endpoint in the model
-config row. Opening a long session may trigger one extra full transcript read
-for context backfill while the message window stays paged. Reasoning/Think and
-streamed context-injection events remain unimplemented; no fabricated analysis
-rows are shown.
+Injected context is now visible on the turn where it was newly recorded; the
+dialog and its metadata-only rows are gone, so chat ID, project ID, created and
+last active timestamps are no longer displayed in the chat. Users can still see
+the agent and project in the composer chips and the model/endpoint in the
+first/changed model config row. Opening a long session may trigger one extra
+full transcript read for per-turn records while the message window stays paged.
+Reasoning/Think and streamed context-injection events remain unimplemented; no
+fabricated analysis rows are shown.
 
 ### Related work
 

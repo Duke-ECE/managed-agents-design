@@ -725,7 +725,8 @@ D006 changes the default provider creation policy and adds a chat start state:
 ### Per-turn injected context in Chat and Trajectory (2026-12-29)
 
 - `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `87ad019`
-  replaces the Session context dialog with per-turn injected context. A
+  initially replaces the Session context dialog with per-turn injected context
+  (the cumulative display was narrowed by the delta refinement below). A
   completed turn exposes `Completed in …` as a collapse toggle; the latest turn
   starts expanded and lists `Context injection` rows for the recorded system
   prompt, workspace instruction status/content, model-facing tool definitions
@@ -751,3 +752,26 @@ D006 changes the default provider creation policy and adds a chat start state:
   turn. A newly started session displays the injected context after its first
   simple message without reload. The temporary session, bindings, workspace,
   and state rows were removed.
+
+### Per-turn context delta refinement (2026-12-29)
+
+- Follow-up to `87ad019` on `managed-agents-frontend` branch
+  `feat/chat-ui-batch-1`: commit `f200188` maps each user turn to the
+  transcript context records written for that turn instead of a cumulative
+  snapshot. Unchanged system prompt, tool definitions, model config, and
+  instructions are not repeated on later turns. The `Context injection`
+  subsection lists only actual injected entries with content; missing or
+  unavailable reads are omitted. Base context rows are shown outside that
+  subsection only when first recorded or changed. A turn with no new records
+  renders a plain `Completed in …` line.
+- This matches the harness source structure: `Context injection` rows are
+  injected context messages, while the system prompt, tool declarations, and
+  model configuration are separate base context. Live turns now attach the
+  turn's own records (using a full read only when the window cannot contain
+  them); the cumulative merge helper was removed.
+- Verification: `npx tsc -b` and 32 Node tests passed; the web image was rebuilt
+  and the stack recreated healthy. On the staging `DONE` session the latest
+  (second) turn shows only `Context injection · AGENTS.md — Injected`, without
+  System prompt, Tool definitions, or Model config; the first turn still keeps
+  its first-recorded base rows, and other turns with no new records show just
+  `Completed in …`. The temporary test data was already removed.
