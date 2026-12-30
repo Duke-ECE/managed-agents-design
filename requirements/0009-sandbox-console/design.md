@@ -44,7 +44,9 @@ identity remains in the manager, and session titles remain session-manager
 data. `GET /api/workspaces` and `/api/sandboxes/usage` apply the override after
 their derived fallback; `PATCH /api/workspaces/:id/title` validates ownership.
 The chat-list divider supports pointer drag, keyboard adjustment, and
-double-click reset with a browser-persisted width.
+double-click reset with a browser-persisted width. Chat rows keep their
+relative activity time in the hover tooltip, and each project row offers a
+new-chat action that preselects that project.
 
 Existing chats show the same context through a read-only dialog: chat
 identity, active agent, durable session model, provider/tools, linked project,

@@ -627,3 +627,17 @@ D006 changes the default provider creation policy and adds a chat start state:
   `AGENTS.md — Injected`, listed the four tool definitions, and expanded the
   `bash` definition to show the `command`/`timeout` parameter schema. The
   temporary session, bindings, workspace and state rows were removed.
+
+### Chat sidebar hover time and project new-chat action (2026-12-29)
+
+- `managed-agents-frontend` branch `feat/chat-ui-batch-1` commit `a884fd4`:
+  chat rows no longer display the relative activity time inline; the hover
+  tooltip carries the title and time. Project rows now show a hover-revealed
+  **New chat in this project** action beside rename, opening `/chat` with that
+  project preselected.
+- Verification: `npx tsc -b` and 29 Node tests passed; the web image was
+  rebuilt and the stack recreated healthy. Browser checks on the local staging
+  session verified no inline time matches in the expanded chat list, session
+  row tooltips containing the relative time, project hover actions transitioning
+  from hidden to visible, and the new-chat picker matching the selected
+  project.
