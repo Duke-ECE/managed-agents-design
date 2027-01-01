@@ -1,18 +1,22 @@
-# Follow-up: recover workspaces after a failed sleep-time release
+# ISS-0001: Recover workspaces after a failed sleep-time release
 
 Status: Open
-
+Priority: P0
 Created: 2027-01-01
+Repositories: sandbox-manager
+Related requirement: [0009 — PolyAgent sandbox console](../../requirements/0009-sandbox-console/README.md)
+Owner: unassigned
 
-## Incident description
+## Problem
 
 A local staging workspace stayed in `archiving` after a sleep-expiry release
 failed. The Alibaba provider kept its sandbox in `paused` for days, incurring
 billable provider time. The instance was `sbx-5008ce88-f138-4506-8ba6-9768fe64ac9a`
 (2 GiB memory), attached to the workspace storage key
-`ws-c0807fa5-7380-4522-b3df-31f58057f3f1` for project `5db9637b-39e5-4970-9989-4e9b127e329e`
-("克隆EchoCenter仓库并查看用途"). The sandbox was deleted manually on
-2027-01-01 and the provider owner inventory was confirmed empty.
+`ws-c0807fa5-7380-4522-b3df-31f58057f3f1` for project
+`5db9637b-39e5-4970-9989-4e9b127e329e` ("克隆EchoCenter仓库并查看用途").
+The sandbox was deleted manually on 2027-01-01 and the provider owner
+inventory was confirmed empty.
 
 The durable workspace record stopped at revision 17 with `Phase=archiving`,
 `OperationInFlight=true`, `ArchiveAttempts=0`, no `pending_operation`, and one
@@ -47,7 +51,36 @@ data loss. The failure must be visible in owner status and operation output
 instead of appearing as an ordinary ongoing save.
 
 This is a follow-up problem statement, not an implementation plan. The
-lifecycle policy and retry design already discussed in
-[the sandbox console design](design.md) and [decisions](decisions.md) remain a
+lifecycle policy and retry design discussed in the
+[sandbox console design](../../requirements/0009-sandbox-console/design.md)
+and [decisions](../../requirements/0009-sandbox-console/decisions.md) remain a
 reference. The incident exposes an execution/recovery gap, not a request for
 an unbounded retry loop or an unconditional delete.
+
+## Scope
+
+In scope: identify the failure point, make failed or interrupted release
+recoverable, expose a visible failure state, and prevent indefinite paid
+compute retention without losing unsaved files.
+
+Out of scope: an unconditional delete of unsaved workspaces, an unbounded
+retry loop, and unrelated sandbox lifecycle changes.
+
+## Development notes
+
+- Relevant code paths: `sandbox-manager/internal/sessioncube/operations.go`,
+  `recovery.go`, `controller_release.go`, and
+  `cmd/server/workspace_lifecycle.go`; inspect `PlanLifecycle` and the
+  provider inventory in `internal/infrastructure/aliyun/managed.go`.
+- Verification needed: fake-clock/provider tests for failure, restart,
+  retry limits, archive commit-before-destroy, and inventory reconciliation;
+  then a bounded staging check that no paused instance remains after the
+  recovery path runs.
+- Risks and constraints: preserve the last committed archive; never destroy
+  unsaved files without explicit owner acceptance; keep retry limits and
+  investigate before changing the provider timeout policy.
+
+## Resolution
+
+Not resolved. The incident sandbox was deleted manually, but the lifecycle
+recovery gap remains open.

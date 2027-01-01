@@ -5,6 +5,17 @@ Follow [Duke-ECE engineering standards](https://github.com/Duke-ECE/standards/bl
 The user-facing product name is **PolyAgent**. Use it in UI text, page titles, documentation, CLI help, and other copy shown to users. Established technical identifiers remain `managed-agents`, including repository and module names, npm packages and exports, CLI commands, environment variables, storage keys, OAuth callbacks, URLs, Kubernetes resources, and container images. Change those only through a separate compatibility or deployment migration. PolyAgent is a personal project deployed on Duke servers.
 
 - Write all documentation, examples, and comments in English.
+- For a bug report, regression, or small actionable follow-up, search and
+  update `issues/open/` first. Create a lightweight issue from
+  `issues/template.md` when it is new, and follow
+  `issues/README.md` for the lifecycle. When work starts, set its status to
+  `In Progress` and record the affected repositories and verification. After
+  verification, set `Resolved`, record the commits and tests, and move the
+  file to `issues/resolved/` with its index updated.
+- Use `issues/` for lightweight problems and follow-ups; use
+  `requirements/NNNN-descriptive-slug/` for formal cross-repository design,
+  contracts, accepted decisions, and delivery records. If an issue turns
+  into that kind of work, link the requirement from the issue.
 - Use one directory per requirement under requirements/, regardless of the number of affected repositories.
 - Copy the root-level template/ directory in full to requirements/NNNN-descriptive-slug/.
 - Each requirement contains README.md, design.md, decisions.md, and delivery.md. Add files only when needed.

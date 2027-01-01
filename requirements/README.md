@@ -20,3 +20,7 @@ The template is a complete requirement directory, not an actual requirement.
 
 Status values: Draft, Accepted, Implementing, Completed, Deferred, Cancelled.
 Keep requirement paths stable after completion. Add assets only when needed.
+
+For a quick lookup of bugs, regressions, and small follow-ups, use the
+[issues queue](../issues/README.md). Formal design and delivery work belongs
+under `requirements/`; link an issue to its requirement when the two overlap.
