@@ -6,6 +6,7 @@ Created: 2027-01-01
 Repositories: sandbox-manager
 Related requirement: [0009 — PolyAgent sandbox console](../../requirements/0009-sandbox-console/README.md)
 Owner: unassigned
+GitHub issue: https://github.com/L-Rocket/PolyAgent/issues/1
 
 ## Problem
 
