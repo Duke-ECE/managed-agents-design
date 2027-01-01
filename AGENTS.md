@@ -5,6 +5,9 @@ Follow [Duke-ECE engineering standards](https://github.com/Duke-ECE/standards/bl
 The user-facing product name is **PolyAgent**. Use it in UI text, page titles, documentation, CLI help, and other copy shown to users. Established technical identifiers remain `managed-agents`, including repository and module names, npm packages and exports, CLI commands, environment variables, storage keys, OAuth callbacks, URLs, Kubernetes resources, and container images. Change those only through a separate compatibility or deployment migration. PolyAgent is a personal project deployed on Duke servers.
 
 - Write all documentation, examples, and comments in English.
+- This repository is Markdown-only design documentation. Commit design and
+  issue text directly to `main`; do not create a separate docs branch for
+  text-only changes.
 - For a bug report, regression, or small actionable follow-up, search and
   update `issues/open/` first. Create a lightweight issue from
   `issues/template.md` when it is new, and follow
